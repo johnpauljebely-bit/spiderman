@@ -54,9 +54,10 @@
         { label: 'Contact', desc: 'Start a commission on Discord', icon: 'message', href: '#/contact', kw: 'hire message dm' },
         { label: 'Legal', desc: 'Order policies and privacy', icon: 'file', href: '#/legal', kw: 'terms rules privacy refunds' },
       ] },
-      { label: 'Work', items: projects.map(p => ({
-        label: p.title, desc: p.tags.join(' · '), thumb: p.cover.sm, href: `#/work/${p.slug}`,
-        meta: p.price || '', kw: `${p.short || ''} ${p.role || ''}`,
+      { label: 'Work', items: projects.flatMap(p => [p, ...(p.children || []).map(c => ({ ...c, parent: p }))]).map(p => ({
+        label: p.title, desc: p.parent ? `${p.parent.title} · ${p.tags.join(' · ')}` : p.tags.join(' · '), thumb: p.cover.sm,
+        href: p.parent ? `#/work/${p.parent.slug}/${p.slug}` : `#/work/${p.slug}`,
+        meta: p.price || '', kw: `${p.short || ''} ${p.role || ''} ${p.parent ? p.parent.title : ''}`,
       })) },
       { label: 'Tools', items: [
         // Free for everyone in the Vance Collective Discord: each tool asks them to sign in with Discord first
@@ -309,11 +310,11 @@
   /* ---------- Content ---------- */
 
   // Card shapes follow the work, in data.js order: Clothing and Embed Banners wide, the two logo sets square,
-  // Misc (a poster cover) upright. See .work-grid in site.css.
-  const SPANS = ['wide', 'wide', 'square', 'square', 'tall'];
+  // Misc (a poster cover) upright, Brand Identities a whole row. See .work-grid in site.css.
+  const SPANS = ['wide', 'wide', 'square', 'square', 'tall', 'full'];
   $('#workGrid').innerHTML = projects.map((p, i) => `
     <a class="card rv ${SPANS[i % SPANS.length]}${p.contain ? ' contain' : ''}${p.onBlack ? ' on-black' : ''}" href="#/work/${p.slug}">
-      <figure><img src="${p.cover.sm}" width="${p.cover.w}" height="${p.cover.h}" alt="${esc(p.title)}: cover image" loading="lazy" decoding="async"></figure>
+      <figure><img src="${SPANS[i % SPANS.length] === 'full' ? p.cover.src : p.cover.sm}" width="${p.cover.w}" height="${p.cover.h}" alt="${esc(p.title)}: cover image" loading="lazy" decoding="async"></figure>
       <div class="card-meta"><span class="num">${pad(i + 1)}</span><h3>${esc(p.title)}</h3><span class="card-tags">${p.tags.map(esc).join(' · ')}</span>${p.price ? `<span class="card-price">${esc(p.price)}</span>` : ''}</div>
     </a>`).join('');
 
@@ -331,36 +332,73 @@
   }
 
   let shots = [];
-  function renderProject(slug) {
+  // A project page shows one set of work. A section (Brand Identities) uses the same page to list its brands,
+  // and each brand is a project inside it: #/work/brand-identities/valens-studio.
+  function findProject(slug, sub) {
+    const parent = projects.find(p => p.slug === slug);
+    if (!parent || !sub) return parent || null;
+    return (parent.children || []).find(c => c.slug === sub) || null;
+  }
+  function renderProject(slug, sub) {
     const i = projects.findIndex(p => p.slug === slug);
-    const p = projects[i];
+    const parent = projects[i];
+    if (!parent) return false;
+    const kids = parent.children || [];
+    const k = sub ? kids.findIndex(c => c.slug === sub) : -1;
+    const p = sub ? kids[k] : parent;
     if (!p) return false;
-    const next = projects[(i + 1) % projects.length];
-    $('#pjCount').textContent = `${pad(i + 1)} / ${pad(projects.length)}`;
+    const isSection = !sub && kids.length > 0;
+
+    const back = $('.pj-bar .back');
+    back.href = sub ? `#/work/${parent.slug}` : '#/work';
+    back.textContent = `← ${sub ? parent.title : 'All work'}`;
+    $('#pjCount').textContent = sub ? `${pad(k + 1)} / ${pad(kids.length)}` : `${pad(i + 1)} / ${pad(projects.length)}`;
     $('#pjTitle').innerHTML = titleLines(p.title);
     $('#pjDesc').textContent = p.desc;
     const rows = [
       ['Role', p.role],
       ['Scope', p.tags.join(' · ')],
-      ['In this set', p.video ? 'In-game clip' : `${p.images.length} ${p.images.length === 1 ? 'piece' : 'pieces'}`],
+      isSection
+        ? ['In this section', `${kids.length} ${kids.length === 1 ? 'brand' : 'brands'}`]
+        : ['In this set', p.video ? 'In-game clip' : `${p.images.length} ${p.images.length === 1 ? 'piece' : 'pieces'}`],
     ];
-    $('#pjSpec').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')
+    $('#pjSpec').innerHTML = rows.map(([key, v]) => `<div><dt>${key}</dt><dd>${esc(v)}</dd></div>`).join('')
       + (p.price ? `<div class="is-price"><dt>Price</dt><dd>${esc(p.price)}${p.price_note ? `<small>${esc(p.price_note)}</small>` : ''}</dd></div>` : '');
     $('#pjCta').textContent = p.cta || 'Start a commission';
-    // Beside the title: an illustration, not the work (the work is the gallery below)
-    $('#pjCover').innerHTML = `<img src="${p.art.src}" width="${p.art.w}" height="${p.art.h}" alt="">`;
+    // Beside the title: an illustration, not the work (the work is the gallery below). A brand shows its own cover.
+    const cover = $('#pjCover');
+    cover.classList.toggle('is-work', !!sub);
+    cover.innerHTML = `<img src="${p.art.src}" width="${p.art.w}" height="${p.art.h}" alt="">`;
+
     const g = $('#pjGallery');
-    g.className = `gallery wrap ${p.video ? 'single' : p.layout || ''}${p.onBlack ? ' on-black' : ''}`;
-    shots = p.images;
-    g.innerHTML = p.video
-      ? `<video src="${p.video}" poster="${p.cover.src}" controls muted loop playsinline preload="metadata"></video>`
-      : p.images.map((im, k) => `
-        <button class="shot rv" type="button" data-k="${k}" aria-label="Open image ${k + 1} of ${p.images.length}">
-          <img src="${im.sm}" width="${im.w}" height="${im.h}" alt="${esc(p.title)}, piece ${k + 1}" loading="lazy" decoding="async">
-        </button>`).join('');
+    if (isSection) {
+      g.className = 'gallery wrap brands';
+      g.setAttribute('aria-label', `Brands in ${p.title}`);
+      shots = [];
+      g.innerHTML = kids.map((c, n) => `
+        <a class="card brand rv" href="#/work/${parent.slug}/${c.slug}">
+          <figure><img src="${c.cover.sm}" width="${c.cover.w}" height="${c.cover.h}" alt="${esc(c.title)}: cover image" loading="lazy" decoding="async"></figure>
+          <div class="card-meta"><span class="num">${pad(n + 1)}</span><h3>${esc(c.title)}</h3><span class="card-tags">${c.tags.map(esc).join(' · ')}</span><span class="card-price">${esc(c.short)}</span></div>
+        </a>`).join('');
+    } else {
+      g.className = `gallery wrap ${p.video ? 'single' : p.layout || ''}${p.onBlack ? ' on-black' : ''}`;
+      g.setAttribute('aria-label', 'Gallery');
+      shots = p.images;
+      g.innerHTML = p.video
+        ? `<video src="${p.video}" poster="${p.cover.src}" controls muted loop playsinline preload="metadata"></video>`
+        : p.images.map((im, n) => `
+          <button class="shot rv" type="button" data-k="${n}" aria-label="Open image ${n + 1} of ${p.images.length}">
+            <img src="${im.sm}" width="${im.w}" height="${im.h}" alt="${esc(p.title)}, piece ${n + 1}" loading="lazy" decoding="async">
+          </button>`).join('');
+    }
+
+    // Next: the next brand in the section, then back out to the project after the section
     const nx = $('#pjNext');
-    nx.href = `#/work/${next.slug}`;
-    $('span', nx).textContent = next.title;
+    const nextKid = sub && kids[k + 1];
+    const next = projects[(i + 1) % projects.length];
+    nx.href = nextKid ? `#/work/${parent.slug}/${nextKid.slug}` : `#/work/${next.slug}`;
+    $('small', nx).textContent = nextKid ? `Next in ${parent.title}` : 'Next project';
+    $('span', nx).textContent = nextKid ? nextKid.title : next.title;
     return true;
   }
 
@@ -461,14 +499,14 @@
 
   function routeOf(hash) {
     const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
-    const [name, slug] = path.split('/');
-    if (name === 'work' && slug && projects.some(p => p.slug === slug)) return { name: 'project', slug, key: `work/${slug}` };
+    const [name, slug, sub] = path.split('/');
+    if (name === 'work' && slug && findProject(slug, sub)) return { name: 'project', slug, sub, key: sub ? `work/${slug}/${sub}` : `work/${slug}` };
     if (TITLES[name]) return { name, key: name };
     return { name: 'home', key: '' };
   }
 
   function setTitle(route) {
-    const p = route.name === 'project' && projects.find(x => x.slug === route.slug);
+    const p = route.name === 'project' && findProject(route.slug, route.sub);
     const t = p ? p.title : TITLES[route.name];
     document.title = t ? `${t} | Vance Creative Enterprises` : 'Vance Creative Enterprises';
   }
@@ -502,7 +540,7 @@
       window.VCECrowd && VCECrowd.arrive();
     } else {
       window.VCECrowd && VCECrowd.leave();
-      if (route.name === 'project') renderProject(route.slug);
+      if (route.name === 'project') renderProject(route.slug, route.sub);
       const el = pageEls[route.name];
       activePage = el;
       $$('.seen', el).forEach(n => n.classList.remove('seen'));

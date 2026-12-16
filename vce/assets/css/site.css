@@ -50,21 +50,33 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .s-dark { background: var(--night); }
 .s-blue { background: var(--blue); transition-delay: .07s; }
 .s-white { background: var(--paper); box-shadow: inset 1px 0 0 rgb(11 11 12 / .08); transition-delay: .14s; overflow: hidden; }
+/* The paper sheet stacks the list and the socials top to bottom, so they can never overlap. The words take the
+   smaller of their width-based size and what fits the screen's height; a very short screen scrolls. */
+.s-white {
+  --top: max(100px, calc(62 * var(--mu)));
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: var(--top) calc(20 * var(--mu)) calc(16 * var(--mu));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
 .menu.open .sheet { transform: none; }
 .menu:not(.open) .s-dark { transition-delay: .14s; }
 .menu:not(.open) .s-white { transition-delay: 0s; }
 
 .links {
-  position: absolute;
-  left: calc(20 * var(--mu));
-  top: max(100px, calc(62 * var(--mu)));
+  /* 8 lines of 1.3em each, plus the socials (about 80px) below */
+  --fs: max(22px, min(calc(30 * var(--mu)), calc((100svh - var(--top) - 120px) / 10.4)));
   font-family: var(--serif);
   font-style: italic;
-  font-size: calc(30 * var(--mu));
-  line-height: calc(30 * var(--mu));
+  font-size: var(--fs);
+  line-height: 1;
   letter-spacing: -.02em;
 }
-.links li { margin-bottom: calc(9 * var(--mu)); }
+.links li { margin-bottom: calc(var(--fs) * .3); }
+.links li:last-child { margin-bottom: 0; }
 .links a { position: relative; display: block; width: max-content; color: var(--night); }
 .n {
   position: absolute;
@@ -78,7 +90,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   font-variant-numeric: tabular-nums;
   color: var(--blue);
 }
-.socials { position: absolute; left: calc(20 * var(--mu)); bottom: calc(16 * var(--mu)); }
+.socials { margin-top: auto; }
 .soc-label { font-size: max(9px, calc(5.6 * var(--mu))); line-height: 1.4; letter-spacing: .02em; margin-bottom: calc(8 * var(--mu)); color: var(--blue); }
 .soc-row { display: flex; gap: calc(9 * var(--mu)); font-size: max(11px, calc(6.4 * var(--mu))); line-height: 1.4; color: rgb(11 11 12 / .7); }
 
@@ -102,10 +114,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 @media (max-width: 700px) {
   :root { --mu: calc(min(100vw, 480px) / 400); --panel: 100vw; --inset: 18px; --btn-h: 36px; }
-  .links { left: 20px; top: 96px; font-size: 40px; line-height: 42px; }
-  .links li { margin-bottom: 10px; }
+  .s-white { --top: 96px; padding: var(--top) 20px 24px; }
+  .links { --fs: max(24px, min(40px, calc((100svh - var(--top) - 120px) / 10.4))); }
   .n { font-size: 10px; left: calc(100% + 8px); }
-  .socials { left: 20px; bottom: 24px; }
   .soc-label { font-size: 11px; }
   .soc-row { font-size: 13px; gap: 16px; }
 }
@@ -236,6 +247,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .card.square { grid-column: span 8; }
 .card.tall { grid-column: span 6; }
 .card.square figure, .card.tall figure { height: var(--sq); }
+/* A section (Brand Identities): the whole row, letterbox-wide */
+.card.full { grid-column: 1 / -1; }
+.card.full figure { aspect-ratio: 21 / 8; }
+/* Brands inside a section, on its page */
+.gallery.brands { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: calc(34 * var(--mu)) calc(16 * var(--mu)); }
+.card.brand figure { aspect-ratio: 16 / 9; }
+.card.brand .card-price { color: var(--mute); }
+
 .card img, .card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s var(--ease); }
 .card.contain img { object-fit: contain; padding: 8%; }
 .card-meta { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0 1em; padding-top: 1em; }
@@ -268,6 +287,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .gallery { columns: 2; column-gap: calc(16 * var(--mu)); padding-block: clamp(56px, calc(60 * var(--mu)), 130px); }
 .gallery.squares { columns: 3; }
 .gallery.single { columns: 1; max-width: 1400px; }
+/* A brand deck: same-size slides, read left to right */
+.gallery.slides { columns: auto; display: grid; grid-template-columns: 1fr 1fr; gap: calc(16 * var(--mu)); }
+.gallery.slides .shot { margin: 0; }
 .shot { display: block; width: 100%; margin: 0 0 calc(16 * var(--mu)); break-inside: avoid; position: relative; overflow: hidden; border-radius: clamp(14px, calc(12 * var(--mu)), 24px); background: #f1f2f4; cursor: zoom-in; }
 .shot img { display: block; width: 100%; height: auto; }
 /* Logos sit on black (onBlack in data.js): on their cards and on every piece of the set */
@@ -492,6 +514,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 900px) {
   .steps { grid-template-columns: 1fr 1fr; }
   .card.wide, .card.square, .card.tall { grid-column: 1 / -1; }
+  .card.full figure { aspect-ratio: 16 / 9; }
   .card.square figure { height: auto; aspect-ratio: 1; max-height: 86vh; }
   .card.tall figure { height: auto; aspect-ratio: 3 / 4; max-height: 86vh; }
 }
@@ -511,6 +534,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .intro-head { padding-top: 110px; }
   .two-col { grid-template-columns: 1fr; }
   .gallery, .gallery.squares { columns: 1; }
+  .gallery.slides { grid-template-columns: 1fr; }
   .rows a { grid-template-columns: 2.4em 1fr; }
   .rows p { grid-column: 2; }
   .rows .go { display: none; }

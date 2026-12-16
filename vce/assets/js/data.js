@@ -17,11 +17,6 @@ window.VCE_PROJECTS = [
       "w": 1620,
       "h": 680
     },
-    "art": {
-      "src": "assets/illustrations/luggage.webp",
-      "w": 1200,
-      "h": 1500
-    },
     "images": [
       {
         "src": "assets/work/clothing/t-01.webp",
@@ -60,6 +55,11 @@ window.VCE_PROJECTS = [
         "h": 680
       }
     ],
+    "art": {
+      "src": "assets/illustrations/luggage.webp",
+      "w": 1200,
+      "h": 1500
+    },
     "price": "109 Robux per shirt/pant set",
     "price_note": "Can go up for more complex designs.",
     "cta": "Order a clothing set",
@@ -81,11 +81,6 @@ window.VCE_PROJECTS = [
       "sm": "assets/work/embed-banners/01-sm.webp",
       "w": 2400,
       "h": 720
-    },
-    "art": {
-      "src": "assets/illustrations/card.webp",
-      "w": 736,
-      "h": 736
     },
     "images": [
       {
@@ -129,8 +124,25 @@ window.VCE_PROJECTS = [
         "sm": "assets/work/embed-banners/07-sm.webp",
         "w": 2400,
         "h": 720
+      },
+      {
+        "src": "assets/work/embed-banners/08.webp",
+        "sm": "assets/work/embed-banners/08-sm.webp",
+        "w": 1600,
+        "h": 400
+      },
+      {
+        "src": "assets/work/embed-banners/09.webp",
+        "sm": "assets/work/embed-banners/09-sm.webp",
+        "w": 2400,
+        "h": 720
       }
     ],
+    "art": {
+      "src": "assets/illustrations/card.webp",
+      "w": 736,
+      "h": 736
+    },
     "price": "399–999 Robux",
     "price_note": "Depends on complexity. The editable file costs extra.",
     "cta": "Order an embed banner",
@@ -152,11 +164,6 @@ window.VCE_PROJECTS = [
       "sm": "assets/work/vector-logos/01-sm.webp",
       "w": 2000,
       "h": 2000
-    },
-    "art": {
-      "src": "assets/illustrations/road.webp",
-      "w": 736,
-      "h": 1308
     },
     "images": [
       {
@@ -182,8 +189,25 @@ window.VCE_PROJECTS = [
         "sm": "assets/work/vector-logos/04-sm.webp",
         "w": 2000,
         "h": 2000
+      },
+      {
+        "src": "assets/work/vector-logos/05.webp",
+        "sm": "assets/work/vector-logos/05-sm.webp",
+        "w": 2000,
+        "h": 2000
+      },
+      {
+        "src": "assets/work/vector-logos/06.webp",
+        "sm": "assets/work/vector-logos/06-sm.webp",
+        "w": 2000,
+        "h": 2000
       }
     ],
+    "art": {
+      "src": "assets/illustrations/road.webp",
+      "w": 736,
+      "h": 1308
+    },
     "price": "1,599 Robux + tax",
     "cta": "Order a vector logo",
     "contain": true,
@@ -204,11 +228,6 @@ window.VCE_PROJECTS = [
       "sm": "assets/work/logos/03-sm.webp",
       "w": 2000,
       "h": 2000
-    },
-    "art": {
-      "src": "assets/illustrations/traffic-light.webp",
-      "w": 735,
-      "h": 980
     },
     "images": [
       {
@@ -272,6 +291,11 @@ window.VCE_PROJECTS = [
         "h": 2000
       }
     ],
+    "art": {
+      "src": "assets/illustrations/traffic-light.webp",
+      "w": 735,
+      "h": 980
+    },
     "price": "499–699 Robux + tax",
     "cta": "Order a logo",
     "contain": true,
@@ -294,11 +318,6 @@ window.VCE_PROJECTS = [
       "sm": "assets/work/misc/p-04-sm.webp",
       "w": 1500,
       "h": 2000
-    },
-    "art": {
-      "src": "assets/illustrations/box.webp",
-      "w": 736,
-      "h": 1318
     },
     "images": [
       {
@@ -386,6 +405,126 @@ window.VCE_PROJECTS = [
         "h": 2000
       }
     ],
+    "art": {
+      "src": "assets/illustrations/box.webp",
+      "w": 736,
+      "h": 1318
+    },
     "contain": true
+  },
+  {
+    "slug": "brand-identities",
+    "title": "Brand Identities",
+    "role": "Brand Designer",
+    "tags": [
+      "Brand Identity",
+      "Logo",
+      "Guidelines"
+    ],
+    "short": "Whole identities: the mark, colours, type and how it all looks out in the world.",
+    "desc": "Complete brand identities: the logo and its structure, colours, type and the mockups that show it working, from an app icon to a billboard.",
+    "children": [
+      {
+        "slug": "valens-studio",
+        "title": "Valens Studio",
+        "role": "Brand Designer",
+        "tags": [
+          "Brand Identity",
+          "Logo",
+          "Mockups"
+        ],
+        "short": "A sharp, geometric identity for a brand and web studio.",
+        "desc": "Identity for Valens Studio, a brand and web studio. Two interlocking 60-degree triangles make the mark (valens: strong, enduring), set beside a lowercase geometric wordmark, in periwinkle, royal blue and off-white.",
+        "cover": {
+          "src": "assets/work/brand-identities/valens-studio/01.webp",
+          "sm": "assets/work/brand-identities/valens-studio/01-sm.webp",
+          "w": 1920,
+          "h": 1080
+        },
+        "images": [
+          {
+            "src": "assets/work/brand-identities/valens-studio/01.webp",
+            "sm": "assets/work/brand-identities/valens-studio/01-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/02.webp",
+            "sm": "assets/work/brand-identities/valens-studio/02-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/billboard.webp",
+            "sm": "assets/work/brand-identities/valens-studio/billboard-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/03.webp",
+            "sm": "assets/work/brand-identities/valens-studio/03-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/04.webp",
+            "sm": "assets/work/brand-identities/valens-studio/04-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/05.webp",
+            "sm": "assets/work/brand-identities/valens-studio/05-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/06.webp",
+            "sm": "assets/work/brand-identities/valens-studio/06-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/07.webp",
+            "sm": "assets/work/brand-identities/valens-studio/07-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/08.webp",
+            "sm": "assets/work/brand-identities/valens-studio/08-sm.webp",
+            "w": 1920,
+            "h": 1080
+          },
+          {
+            "src": "assets/work/brand-identities/valens-studio/09.webp",
+            "sm": "assets/work/brand-identities/valens-studio/09-sm.webp",
+            "w": 1920,
+            "h": 1080
+          }
+        ],
+        "art": {
+          "src": "assets/work/brand-identities/valens-studio/01.webp",
+          "sm": "assets/work/brand-identities/valens-studio/01-sm.webp",
+          "w": 1920,
+          "h": 1080
+        },
+        "cta": "Order a brand identity",
+        "layout": "slides"
+      }
+    ],
+    "cover": {
+      "src": "assets/work/brand-identities/valens-studio/01.webp",
+      "sm": "assets/work/brand-identities/valens-studio/01-sm.webp",
+      "w": 1920,
+      "h": 1080
+    },
+    "images": [],
+    "art": {
+      "src": "assets/illustrations/street.webp",
+      "w": 564,
+      "h": 1006
+    },
+    "cta": "Order a brand identity"
   }
 ];
