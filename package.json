@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build && node scripts/add-vce.mjs",
     "sync:vce": "node scripts/sync-vce.mjs",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:site": "node scripts/add-vce.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

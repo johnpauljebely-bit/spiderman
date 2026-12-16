@@ -1,10 +1,9 @@
-// After vite build (which puts Move in dist/anipanel/), puts the VCE portfolio at the root of dist/ and the
-// other tools beside Move: VCE at /, Hello Glass at /helloglass/, Patch Pixelizer at /patchpixelizer/.
-// npm run sync:vce fills vce/ and tools/. See vercel.json.
-import { cpSync } from 'node:fs'
+// Builds what Vercel serves: the VCE site (copied into vce/ by npm run sync:vce) at the root of dist/.
+// The tools (Ani Panel/Move, Hello Glass, Patch Pixelizer) came off the site on 2026-12-16; their source is kept
+// at the git tag tools-archive-2026-12-16, and vercel.json sends their old addresses home.
+import { cpSync, rmSync } from 'node:fs'
 
 const here = (p) => new URL(`../${p}`, import.meta.url)
+rmSync(here('dist/'), { recursive: true, force: true })
 cpSync(here('vce/'), here('dist/'), { recursive: true })
-cpSync(here('tools/helloglass/'), here('dist/helloglass/'), { recursive: true })
-cpSync(here('tools/patchpixelizer/'), here('dist/patchpixelizer/'), { recursive: true })
-console.log('VCE added at the root of dist/, Hello Glass and Patch Pixelizer beside Move')
+console.log('VCE copied to dist/')

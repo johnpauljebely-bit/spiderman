@@ -1,0 +1,509 @@
+// The home hero: a 3D keychain, after the "website you can play with" keychain reel and butter.video's hanging keys.
+// A chrome carabiner with a screw gate, a double split ring, and six charms: a blue acrylic tag with the VCE mark,
+// a key, a puffy pink star, a green V, a red acrylic dice and a cursor. Every part is modelled here in code.
+// Each charm is its own pendulum: grab one and swing it, sweep the cursor through them, and they knock about.
+// Scrolling down, the keychain comes apart and the pieces drift along beside the note under the hero.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const canvas = document.getElementById('kc');
+const sceneEl = document.getElementById('kcScene');
+const home = document.getElementById('home');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+} catch (e) {
+  canvas.style.display = 'none';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setClearColor(0xfafafa, 0); // see-through, so the keychain hangs in front of the VANCE wordmark
+renderer.toneMapping = THREE.NeutralToneMapping; // keeps the charms' colours true
+renderer.toneMappingExposure = 1;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(3, 6, 8);
+scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+camera.position.set(0, 0, 16);
+const viewH = 2 * 16 * Math.tan(THREE.MathUtils.degToRad(16)); // visible height at z = 0
+let viewW = viewH;
+
+/* ---------- Materials ---------- */
+const chrome = new THREE.MeshPhysicalMaterial({ color: 0xdfe2e7, metalness: 1, roughness: 0.14, envMapIntensity: 1.25 });
+const brushed = new THREE.MeshPhysicalMaterial({ color: 0xcfd3d9, metalness: 1, roughness: 0.32 });
+const acrylicBlue = new THREE.MeshPhysicalMaterial({
+  color: 0x3355ff, transmission: 0.9, thickness: 0.6, roughness: 0.1, ior: 1.49, clearcoat: 1, clearcoatRoughness: 0.04,
+  attenuationColor: new THREE.Color(0x1736e8), attenuationDistance: 0.7, specularIntensity: 1,
+});
+const acrylicRed = new THREE.MeshPhysicalMaterial({
+  color: 0xff2a36, transmission: 0.82, thickness: 0.5, roughness: 0.08, ior: 1.5, clearcoat: 1,
+  attenuationColor: new THREE.Color(0xc4101c), attenuationDistance: 0.5,
+});
+const glossy = (color, rough = 0.26) => new THREE.MeshPhysicalMaterial({ color, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.3 });
+const pinkMat = glossy(0xff6fae);
+const greenMat = glossy(0x7ee82a, 0.3);
+const orangeMat = glossy(0xff5a1f, 0.22);
+const white = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6 });
+
+/* ---------- Geometry helpers ---------- */
+// The centre line of a stadium (a long oval): w wide, h tall
+function stadium(w, h, n = 120) {
+  const r = w / 2, hs = h / 2 - r, pts = [];
+  const per = n / 4;
+  for (let i = 0; i < per; i++) { const a = (i / per) * Math.PI; pts.push(new THREE.Vector3(r * Math.cos(a), hs + r * Math.sin(a), 0)); }
+  for (let i = 0; i < per; i++) pts.push(new THREE.Vector3(-r, hs - (i / per) * 2 * hs, 0));
+  for (let i = 0; i < per; i++) { const a = Math.PI + (i / per) * Math.PI; pts.push(new THREE.Vector3(r * Math.cos(a), -hs + r * Math.sin(a), 0)); }
+  for (let i = 0; i < per; i++) pts.push(new THREE.Vector3(r, -hs + (i / per) * 2 * hs, 0));
+  return pts;
+}
+const tube = (pts, radius, closed, mat, seg = 220) =>
+  new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed, 'centripetal'), seg, radius, 20, closed), mat);
+// A small oval chain link
+function link(w = 0.24, h = 0.44, r = 0.035) { return tube(stadium(w, h, 48), r, true, chrome, 80); }
+// A small jump ring
+function jumpRing(R = 0.12, r = 0.028) { return new THREE.Mesh(new THREE.TorusGeometry(R, r, 14, 48), chrome); }
+// A short chain of n links, with the charm hung from the last one
+const PITCH = 0.3;
+function onChain(charm, n) {
+  const g = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const l = link(0.2, 0.42, 0.03);
+    l.position.y = -0.17 - i * PITCH;
+    if (i % 2) l.rotation.y = Math.PI / 2;
+    g.add(l);
+  }
+  charm.position.y = -n * PITCH + 0.02;
+  g.add(charm);
+  return g;
+}
+// A puffy extrusion of a flat shape, hung so (0, 0) is its top centre
+function puffy(shape, depth, bevel, mat, seg = 6) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.85, bevelSegments: seg, curveSegments: 28 });
+  g.computeBoundingBox();
+  const b = g.boundingBox;
+  g.translate(-(b.min.x + b.max.x) / 2, -b.max.y, -(b.min.z + b.max.z) / 2);
+  return new THREE.Mesh(g, mat);
+}
+
+/* ---------- The parts ---------- */
+const CARA_W = 1.15, CARA_H = 2.9, CARA_R = 0.095;
+function carabiner() {
+  const g = new THREE.Group();
+  const pts = stadium(CARA_W, CARA_H, 200);
+  // The body runs all the way round except where the gate is, on the right side
+  const hs = CARA_H / 2 - CARA_W / 2;
+  const gTop = hs * 0.78, gBot = -hs * 0.62;
+  const isGap = p => p.x > CARA_W / 2 - 1e-3 && p.y > gBot && p.y < gTop;
+  let start = pts.findIndex((p, i) => isGap(pts[(i - 1 + pts.length) % pts.length]) && !isGap(p));
+  const body = [];
+  for (let i = 0; i < pts.length; i++) { const p = pts[(start + i) % pts.length]; if (!isGap(p)) body.push(p); }
+  g.add(tube(body, CARA_R, false, chrome, 260));
+  // End caps where the body meets the gate
+  [body[0], body[body.length - 1]].forEach(p => { const s = new THREE.Mesh(new THREE.SphereGeometry(CARA_R, 20, 14), chrome); s.position.copy(p); g.add(s); });
+  // The gate: a thinner bar, slightly proud of the body
+  const gate = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, gTop - gBot, 20), brushed);
+  gate.position.set(CARA_W / 2 - 0.01, (gTop + gBot) / 2, 0.02);
+  g.add(gate);
+  // The knurled screw-lock sleeve at the bottom of the gate
+  const prof = [];
+  const L = 0.62;
+  for (let i = 0; i <= 28; i++) prof.push(new THREE.Vector2(i === 0 || i === 28 ? 0.1 : (i % 2 ? 0.135 : 0.122), -L / 2 + (i / 28) * L));
+  const sleeve = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), brushed);
+  sleeve.position.set(CARA_W / 2 - 0.01, gBot + L / 2 - 0.04, 0.02);
+  g.add(sleeve);
+  // Hang it from the inside of its top bend
+  g.position.y = -(hs + CARA_W / 2 - CARA_R);
+  return g;
+}
+
+const RING_R = 0.56;
+function splitRing() {
+  const g = new THREE.Group();
+  [-0.032, 0.032].forEach((z, i) => {
+    const t = new THREE.Mesh(new THREE.TorusGeometry(RING_R, 0.042, 18, 120, Math.PI * 2 - (i ? 0.22 : 0)), chrome);
+    t.position.z = z;
+    t.rotation.z = i ? 1.2 : 0;
+    g.add(t);
+  });
+  g.position.y = -RING_R; // hangs from its top
+  return g;
+}
+
+// The acrylic tag, on two chain links, with the VCE mark printed down its length
+const MARK_AR = 2.45; // the mark file's width over height
+const markTex = new THREE.TextureLoader().load('assets/brand/mark.png');
+markTex.colorSpace = THREE.SRGBColorSpace;
+markTex.anisotropy = 8;
+function tagCharm() {
+  const g = new THREE.Group();
+  const l1 = link(); l1.position.y = -0.2; g.add(l1);
+  const l2 = link(); l2.position.y = -0.52; l2.rotation.y = Math.PI / 2; g.add(l2);
+  const w = 0.92, h = 2.35, r = 0.42;
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2 + r, 0); s.lineTo(w / 2 - r, 0); s.quadraticCurveTo(w / 2, 0, w / 2, -r);
+  s.lineTo(w / 2, -h + r); s.quadraticCurveTo(w / 2, -h, w / 2 - r, -h); s.lineTo(-w / 2 + r, -h);
+  s.quadraticCurveTo(-w / 2, -h, -w / 2, -h + r); s.lineTo(-w / 2, -r); s.quadraticCurveTo(-w / 2, 0, -w / 2 + r, 0);
+  const hole = new THREE.Path(); hole.absarc(0, -0.24, 0.1, 0, Math.PI * 2, true); s.holes.push(hole);
+  const body = puffy(s, 0.12, 0.06, acrylicBlue, 5);
+  body.position.y = -0.62;
+  g.add(body);
+  // The mark, white, on both faces
+  const ar = MARK_AR;
+  [1, -1].forEach(side => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.32 / ar), new THREE.MeshPhysicalMaterial({ map: markTex, transparent: true, roughness: 0.4, clearcoat: 0.5, depthWrite: false }));
+    m.rotation.z = Math.PI / 2;
+    if (side < 0) m.rotation.y = Math.PI;
+    m.position.set(0, -0.62 - 1.38, side * 0.125);
+    g.add(m);
+  });
+  return g;
+}
+
+function keyCharm() {
+  const g = new THREE.Group();
+  const jr = jumpRing(0.13); jr.rotation.y = Math.PI / 2; jr.position.y = -0.14; g.add(jr);
+  // The bow: a ring with a hole
+  const bow = new THREE.Shape(); bow.absarc(0, -0.62, 0.4, 0, Math.PI * 2, false);
+  const h = new THREE.Path(); h.absarc(0, -0.4, 0.11, 0, Math.PI * 2, true); bow.holes.push(h);
+  const b = puffy(bow, 0.07, 0.03, chrome, 3); b.position.y = -0.07; g.add(b);
+  // The blade, with its teeth along one edge
+  const s = new THREE.Shape();
+  const top = -0.95, bot = -2.35, hw = 0.12;
+  s.moveTo(-hw, top); s.lineTo(hw + 0.06, top);
+  const teeth = [[0.2, -1.55], [0.1, -1.62], [0.22, -1.72], [0.08, -1.82], [0.24, -1.92], [0.1, -2.02], [0.2, -2.1], [hw, -2.18]];
+  s.lineTo(hw + 0.06, -1.5);
+  teeth.forEach(([x, y]) => s.lineTo(x, y));
+  s.lineTo(hw, bot + 0.1); s.lineTo(0, bot); s.lineTo(-hw, bot + 0.06); s.lineTo(-hw, top);
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }), chrome);
+  blade.geometry.translate(0, 0, -0.035);
+  blade.position.y = 0.1;
+  g.add(blade);
+  // A shoulder between the bow and the blade
+  const sh = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.14, 0.12, 3, 0.04), chrome);
+  sh.position.y = -0.84; g.add(sh);
+  return g;
+}
+
+function starCharm() {
+  const g = new THREE.Group();
+  const jr = jumpRing(); jr.rotation.y = Math.PI / 2; jr.position.y = -0.1; g.add(jr);
+  const s = new THREE.Shape();
+  const R = 0.64, r = 0.34;
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
+    const rad = i % 2 ? r : R;
+    const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+    i ? s.lineTo(x, y) : s.moveTo(x, y);
+  }
+  const m = puffy(s, 0.16, 0.16, pinkMat, 8);
+  m.position.y = -0.2;
+  g.add(m);
+  return g;
+}
+
+function vCharm() {
+  const g = new THREE.Group();
+  const jr = jumpRing(); jr.rotation.y = Math.PI / 2; jr.position.y = -0.1; g.add(jr);
+  const s = new THREE.Shape();
+  [[-0.62, 0], [-0.22, 0], [0, -0.68], [0.22, 0], [0.62, 0], [0.18, -1.22], [-0.18, -1.22]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
+  const m = puffy(s, 0.18, 0.13, greenMat, 7);
+  m.position.y = -0.2;
+  g.add(m);
+  return g;
+}
+
+function diceCharm() {
+  const g = new THREE.Group();
+  const jr = jumpRing(0.11); jr.rotation.y = Math.PI / 2; jr.position.y = -0.1; g.add(jr);
+  const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 12), chrome); eye.position.y = -0.24; g.add(eye);
+  const S = 0.64;
+  const box = new THREE.Mesh(new RoundedBoxGeometry(S, S, S, 5, 0.11), acrylicRed);
+  box.position.y = -0.3 - S / 2;
+  g.add(box);
+  // Pips: a face's pips sit just inside its surface
+  const pip = new THREE.SphereGeometry(0.06, 16, 10);
+  const o = 0.17;
+  const faces = [
+    [[0, 0]], [[-o, -o], [o, o]], [[-o, -o], [0, 0], [o, o]],
+    [[-o, -o], [-o, o], [o, -o], [o, o]], [[-o, -o], [-o, o], [0, 0], [o, -o], [o, o]], [[-o, -o], [-o, 0], [-o, o], [o, -o], [o, 0], [o, o]],
+  ];
+  const dirs = [[0, 0, 1], [1, 0, 0], [0, 1, 0], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
+  dirs.forEach((d, f) => {
+    const n = new THREE.Vector3(...d);
+    const u = Math.abs(n.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const v = new THREE.Vector3().crossVectors(n, u);
+    faces[f].forEach(([a, b]) => {
+      const p = new THREE.Mesh(pip, white);
+      p.scale.set(1, 1, 1);
+      p.position.copy(n.clone().multiplyScalar(S / 2 - 0.02)).addScaledVector(u, a).addScaledVector(v, b);
+      box.add(p);
+    });
+  });
+  box.rotation.set(0.35, 0.6, 0.2);
+  return g;
+}
+
+function cursorCharm() {
+  const g = new THREE.Group();
+  const jr = jumpRing(); jr.rotation.y = Math.PI / 2; jr.position.y = -0.1; g.add(jr);
+  const s = new THREE.Shape();
+  [[0, 0], [0, -1.05], [0.27, -0.8], [0.47, -1.2], [0.62, -1.13], [0.43, -0.74], [0.76, -0.74]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
+  const m = puffy(s, 0.12, 0.08, orangeMat, 6);
+  m.position.y = -0.2;
+  m.rotation.z = 0.32; // hangs a little off its tip
+  g.add(m);
+  return g;
+}
+
+/* ---------- Pendulums ---------- */
+// One hanging part: swings about x and z, twists about y, springs back to rest, lags behind its pivot when that moves.
+const G = 16;
+class Pend {
+  constructor(obj, len, rest = {}) {
+    this.obj = obj;
+    this.len = len;
+    this.rest = { x: 0, y: 0, z: 0, ...rest };
+    this.a = { ...this.rest };
+    this.w = { x: 0, y: 0, z: 0 };
+    this.drag = null;
+    this.p = new THREE.Vector3(); this.pp = null; this.v = new THREE.Vector3(); this.pv = new THREE.Vector3();
+  }
+  step(dt, breeze) {
+    // The pivot's acceleration, felt as a push the other way
+    this.obj.getWorldPosition(this.p);
+    let ax = 0, az = 0;
+    if (this.pp) {
+      const v = this.p.clone().sub(this.pp).divideScalar(dt);
+      const acc = v.clone().sub(this.pv).divideScalar(dt);
+      this.pv.copy(v);
+      ax = THREE.MathUtils.clamp(acc.x, -60, 60);
+      az = THREE.MathUtils.clamp(acc.z, -60, 60);
+    }
+    this.pp = this.p.clone();
+    const k = G / this.len, c = this.drag ? 14 : 1.1;
+    for (const axis of ['x', 'z']) {
+      const goal = this.drag ? this.drag[axis] : this.rest[axis] + (axis === 'z' ? breeze : breeze * 0.4);
+      const kk = this.drag ? 220 : k;
+      let acc = -kk * (this.a[axis] - goal) - c * this.w[axis];
+      acc += axis === 'z' ? (-ax / this.len) * 0.55 : (az / this.len) * 0.55;
+      this.w[axis] += acc * dt;
+      this.a[axis] = THREE.MathUtils.clamp(this.a[axis] + this.w[axis] * dt, -2.4, 2.4);
+    }
+    this.w.y += (-8 * (this.a.y - this.rest.y) - 0.9 * this.w.y + (this.w.z * 0.3)) * dt;
+    this.a.y += this.w.y * dt;
+    this.obj.rotation.set(this.a.x, this.a.y, this.a.z, 'YXZ');
+  }
+}
+
+/* ---------- The rig: invisible pivots, which the visible pieces follow ---------- */
+const rig = new THREE.Group();
+scene.add(rig);
+const anchor = new THREE.Group();
+rig.add(anchor);
+const swing = new THREE.Group(); // the carabiner hanging from the top edge
+anchor.add(swing);
+const caraGhost = new THREE.Group();
+swing.add(caraGhost);
+const ringPivot = new THREE.Group();
+ringPivot.position.y = -(CARA_H - 2 * CARA_R) + 0.02;
+swing.add(ringPivot);
+const ringGhost = new THREE.Group();
+ringPivot.add(ringGhost);
+ringGhost.rotation.y = 0.62; // the ring turned to the camera at an angle, so it reads as a ring
+
+const pends = [new Pend(swing, 2.6), new Pend(ringPivot, 0.9)];
+pends[0].rest.z = 0.04;
+const pieces = [];
+function piece(name, build, ghost, pend, scatter) {
+  const display = build();
+  // The part's own offset (carabiner, ring) lives on the ghost; the display follows the ghost exactly
+  const holder = new THREE.Group();
+  holder.add(display);
+  scene.add(holder);
+  pieces.push({ name, holder, ghost, pend, scatter });
+  holder.traverse(o => { if (o.isMesh) o.userData.piece = pieces.length - 1; });
+}
+piece('carabiner', carabiner, caraGhost, pends[0], { fx: -0.72, fy: 0.4, rz: 0.55, ry: 0.4, s: 0.95, z: 0.5 });
+piece('ring', splitRing, ringGhost, pends[1], { fx: 0.6, fy: 0.5, rx: 1.0, rz: 0.2, s: 1.1, z: -0.5 });
+
+// Charms hang from points along the bottom of the ring
+const CHARMS = [
+  { name: 'tag', build: tagCharm, links: 1, a: -0.12, len: 2.0, rest: { z: -0.04, y: 0.2 }, scatter: { fx: 0.72, fy: 0.04, rz: -0.38, ry: -0.5, s: 1.0, z: 1 } },
+  { name: 'key', build: keyCharm, links: 2, a: -1.25, len: 1.7, rest: { z: -0.72, y: -0.5 }, scatter: { fx: -0.64, fy: -0.42, rz: -1.0, ry: 0.3, s: 1.0, z: 0.4 } },
+  { name: 'star', build: starCharm, links: 2, a: 0.5, len: 1.0, rest: { z: 0.42, y: 0.35 }, scatter: { fx: 0.74, fy: -0.5, rz: 0.3, ry: 0.5, s: 1.1, z: 1.5 } },
+  { name: 'v', build: vCharm, links: 1, a: 1.2, len: 1.2, rest: { z: 0.85, y: -0.25 }, scatter: { fx: -0.76, fy: -0.02, rz: 0.2, ry: -0.4, s: 1.05, z: 1.2 } },
+  { name: 'dice', build: diceCharm, links: 4, a: -0.42, len: 1.0, rest: { z: -0.34, y: 0.15 }, scatter: { fx: 0.54, fy: -0.6, rz: 0.4, ry: 0.9, s: 1.2, z: 2 } },
+  { name: 'cursor', build: cursorCharm, links: 2, a: -0.85, len: 1.1, rest: { z: -0.5, y: 0.3, x: 0.25 }, scatter: { fx: -0.5, fy: -0.62, rz: -0.3, ry: 0.4, s: 1.1, z: 1.6 } },
+];
+CHARMS.forEach(c => {
+  const pivot = new THREE.Group();
+  // A point on the ring's bottom arc, in the ring's turned plane
+  pivot.position.set(Math.sin(c.a) * RING_R, -RING_R - Math.cos(c.a) * RING_R, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ringGhost.rotation.y);
+  ringPivot.add(pivot);
+  const ghost = new THREE.Group();
+  pivot.add(ghost);
+  const p = new Pend(pivot, c.len + c.links * PITCH, c.rest);
+  pends.push(p);
+  piece(c.name, () => onChain(c.build(), c.links), ghost, p, c.scatter);
+});
+
+/* ---------- Layout ---------- */
+let rigScale = 1, narrow = false;
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  viewW = viewH * camera.aspect;
+  narrow = camera.aspect < 0.85;
+  // The keychain fills the top half of the screen, hanging from just above the top edge
+  // Big, like a keychain held up to the screen: the tag reaches down into the VANCE wordmark
+  rigScale = Math.min(viewH * (narrow ? 0.66 : 0.78) / 7.6, viewW * 0.8 / 3.6);
+  rig.scale.setScalar(rigScale);
+  anchor.position.x = narrow ? 0 : viewW * 0.07 / rigScale; // in the gap between the headline and the line
+  anchor.position.y = (viewH / 2 + 0.55) / rigScale; // the top of the carabiner just past the top edge
+  pends.forEach(p => { p.pp = null; p.pv.set(0, 0, 0); }); // a resize isn't a shove
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+
+/* ---------- Scroll: the pieces come apart and drift with you ---------- */
+let t = 0;
+let scrolled = 0; // screens scrolled into the scene
+function scrollProgress() {
+  scrolled = Math.max(0, -sceneEl.getBoundingClientRect().top / innerHeight);
+  return Math.min(1, scrolled / 0.9);
+}
+// Each piece's own drift while the note holds still: how far it travels per screen scrolled (in screen heights)
+// and which way it turns, so they move at different speeds, like things at different depths
+const DRIFT = [[-0.34, 0.7], [0.42, -0.9], [-0.22, 1.1], [0.3, -0.6], [-0.4, 0.8], [0.26, -1.2], [0.36, 0.9], [-0.3, -0.7]];
+const ease = x => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+/* ---------- Pointer: grab a piece and swing it, or sweep through them ---------- */
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const pointer = { x: 0, y: 0, vx: 0, vy: 0, inside: false };
+const meshes = [];
+pieces.forEach(p => p.holder.traverse(o => { if (o.isMesh) meshes.push(o); }));
+let grab = null;
+function setNdc(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  return r;
+}
+function hit(e) {
+  setNdc(e);
+  ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(meshes, false)[0];
+  return h ? pieces[h.object.userData.piece] : null;
+}
+function worldAt(e, z) {
+  setNdc(e);
+  ray.setFromCamera(ndc, camera);
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -z);
+  return ray.ray.intersectPlane(plane, new THREE.Vector3());
+}
+sceneEl.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.target.closest('a, button')) return;
+  const p = hit(e);
+  if (!p) return;
+  e.preventDefault();
+  if (t > 0.35) { // apart: a tap sends the piece spinning
+    p.spinV = (p.spinV || 0) + 6;
+    return;
+  }
+  grab = p;
+  sceneEl.setPointerCapture(e.pointerId);
+  sceneEl.classList.add('kc-grabbing');
+  moveGrab(e);
+});
+function moveGrab(e) {
+  const pend = grab.pend;
+  const pivot = new THREE.Vector3();
+  pend.obj.getWorldPosition(pivot);
+  const pt = worldAt(e, pivot.z);
+  if (!pt) return;
+  // The direction from the pivot to the pointer, in the pivot's parent frame
+  const d = pt.sub(pivot);
+  const q = new THREE.Quaternion();
+  pend.obj.parent.getWorldQuaternion(q);
+  d.applyQuaternion(q.invert());
+  pend.drag = { x: Math.atan2(-d.z, -d.y) * 0.3, z: THREE.MathUtils.clamp(Math.atan2(d.x, -d.y), -2.2, 2.2) };
+}
+addEventListener('pointermove', e => {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  pointer.vx = (x - pointer.x) * r.width; pointer.vy = (y - pointer.y) * r.height;
+  pointer.x = x; pointer.y = y;
+  if (grab) { moveGrab(e); return; }
+  if (t < 0.35 && e.pointerType === 'mouse' && document.body.classList.contains('at-home')) {
+    const over = hit(e);
+    sceneEl.classList.toggle('kc-over', !!over);
+    // Sweeping through the keychain knocks the pieces near the pointer
+    const wp = worldAt(e, 0);
+    if (wp) pieces.forEach(p => {
+      const c = new THREE.Vector3(); p.holder.getWorldPosition(c);
+      c.y -= p.pend.len * rigScale * 0.5;
+      const dist = Math.hypot(c.x - wp.x, c.y - wp.y);
+      if (dist < 1.1) { const f = (1 - dist / 1.1) * 0.05; p.pend.w.z += THREE.MathUtils.clamp(pointer.vx, -40, 40) * f; p.pend.w.x -= THREE.MathUtils.clamp(pointer.vy, -40, 40) * f * 0.3; }
+    });
+  } else sceneEl.classList.remove('kc-over');
+});
+const release = () => {
+  if (!grab) return;
+  grab.pend.drag = null;
+  grab = null;
+  sceneEl.classList.remove('kc-grabbing');
+};
+sceneEl.addEventListener('pointerup', release);
+sceneEl.addEventListener('pointercancel', release);
+
+/* ---------- Loop ---------- */
+const P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+const SQ = new THREE.Quaternion(), SE = new THREE.Euler(), SP = new THREE.Vector3();
+let last = performance.now(), time = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const visible = document.body.classList.contains('at-home') && sceneEl.getBoundingClientRect().bottom > 0;
+  if (!visible) { last = now; pends.forEach(p => { p.pp = null; }); return; }
+  const dt = Math.min(0.033, (now - last) / 1000);
+  last = now;
+  time += dt;
+  t = ease(scrollProgress());
+  // Physics in small steps, so fast swings stay steady
+  const breeze = reduced ? 0 : Math.sin(time * 0.9) * 0.05 + Math.sin(time * 2.3) * 0.02;
+  const steps = 3;
+  for (let i = 0; i < steps; i++) { pends.forEach(p => p.step(dt / steps, breeze)); rig.updateMatrixWorld(true); }
+  // Each piece: where the keychain puts it, eased towards its own spot beside the note as you scroll
+  const px = (pointer.x - 0.5) * 2, py = (pointer.y - 0.5) * 2;
+  pieces.forEach((p, i) => {
+    p.ghost.matrixWorld.decompose(P, Q, S);
+    const s = p.scatter;
+    const lay = narrow
+      // Phones: the pieces peek out from behind the note's sides, clear of the top and bottom edges
+      ? { fx: [-0.78, 0.8, 0.82, -0.8, 0.78, -0.82, 0.8, -0.78][i], fy: [0.62, 0.66, 0.1, 0.18, -0.36, -0.3, -0.66, -0.62][i] }
+      : s;
+    p.spin = (p.spin || 0) + (p.spinV || 0) * dt;
+    p.spinV = (p.spinV || 0) * Math.pow(0.4, dt);
+    const hold = Math.max(0, scrolled - 0.6); // drifting starts as the pieces settle round the note
+    const [dy, dr] = DRIFT[i % DRIFT.length];
+    SP.set(lay.fx * viewW / 2 + px * 0.12 * (1 + s.z * 0.2),
+      lay.fy * viewH / 2 - py * 0.1 + Math.sin(time * 0.8 + i * 1.7) * 0.09 + hold * dy * 0.55 * viewH * (narrow ? 0.6 : 1), s.z);
+    SE.set((s.rx || 0) + Math.sin(time * 0.5 + i) * 0.12 + hold * dr * 0.5, (s.ry || 0) + time * 0.22 * (i % 2 ? 1 : -1) + p.spin + hold * dr * 1.4, (s.rz || 0) + hold * dr * 0.4);
+    SQ.setFromEuler(SE);
+    p.holder.position.lerpVectors(P, SP, t);
+    p.holder.quaternion.slerpQuaternions(Q, SQ, t);
+    p.holder.scale.copy(S).multiplyScalar(1 + t * ((s.s || 1) * (narrow ? 0.75 : 1) - 1));
+  });
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);

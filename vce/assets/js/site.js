@@ -1,4 +1,4 @@
-// Menu, routing, inner pages, lightbox and the halftone footer. The walking-crowd home lives in crowd.js.
+// Menu, routing, inner pages, lightbox and the halftone footer. The keychain hero lives in keychain.js.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -31,9 +31,6 @@
     briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
     message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
     file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
-    sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
-    type: '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
-    pixels: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
     chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
     scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
@@ -59,13 +56,6 @@
         href: p.parent ? `#/work/${p.parent.slug}/${p.slug}` : `#/work/${p.slug}`,
         meta: p.price || '', kw: `${p.short || ''} ${p.role || ''} ${p.parent ? p.parent.title : ''}`,
       })) },
-      { label: 'Tools', items: [
-        // Free for everyone in the Vance Collective Discord: each tool asks them to sign in with Discord first
-        { label: 'Ani Panel', desc: 'Animate your logo', icon: 'sparkles', href: '/anipanel', meta: 'Free for members', kw: 'animation logo animator move video free discord' },
-        { label: 'Hello Glass', desc: 'Liquid glass lettering', icon: 'type', href: '/helloglass/', meta: 'Free for members', kw: 'text type glass video free discord' },
-        { label: 'Patch Pixelizer', desc: 'Turn a logo into a pixel patch', icon: 'pixels', href: '/patchpixelizer/', meta: 'Free for members', kw: 'badge uniform pixel art tessera free discord' },
-        { label: 'Join Vance Collective', desc: 'The Discord server. Members use every tool free', icon: 'users', href: 'https://discord.gg/r8BqJbk7ga', external: true, kw: 'discord server community invite members free access unlock' },
-      ] },
       { label: 'Policies', search: true, items: $$('.policy > li', legal).map(li => ({
         label: $('h3', li).textContent,
         desc: li.closest('section').dataset.toc,
@@ -73,6 +63,7 @@
       })) },
       { label: 'Elsewhere', items: [
         { label: 'Discord', desc: 'Message me directly', icon: 'chat', href: 'https://discord.com/users/1349737404449296414', external: true, kw: 'dm social' },
+        { label: 'Join Vance Collective', desc: 'The Discord server', icon: 'users', href: 'https://discord.gg/r8BqJbk7ga', external: true, kw: 'discord server community invite members' },
         { label: 'Instagram', desc: 'Not linked yet', icon: 'at', disabled: true, meta: 'Soon', kw: 'social' },
       ] },
     ];
@@ -281,8 +272,8 @@
     }
   });
 
-  /* ---------- Menu: the round button slides the three sheets in from the right (Jet PDP) ---------- */
-  const menu = $('#menu');
+  /* ---------- Navbar (Jet PDP): Work opens a menu of the categories; under 980px a burger opens the page list ---------- */
+  const menu = $('#navMenu');
   const menuBtn = $('#menuBtn');
   let menuOpen = false;
   function setMenu(open) {
@@ -290,33 +281,86 @@
     menuOpen = open;
     if (open && searchOpen) setSearch(false);
     body.classList.toggle('menu-on', open);
-    menu.classList.toggle('open', open);
-    menu.setAttribute('aria-hidden', String(!open));
-    menu.inert = !open;
+    menu.hidden = !open;
     menuBtn.setAttribute('aria-expanded', String(open));
     menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    if (open) $('.links a', menu).focus({ preventScroll: true });
-    else if (menu.contains(document.activeElement) || document.activeElement === body) menuBtn.focus({ preventScroll: true });
+    if (!open && menu.contains(document.activeElement)) menuBtn.focus({ preventScroll: true });
   }
   menuBtn.addEventListener('click', () => setMenu(!menuOpen));
-  // A different route closes the menu once the wipe covers it, so only same-route clicks close it here
-  menu.addEventListener('click', e => {
-    const a = e.target.closest('a[href^="#"]:not([data-noop])');
-    if (a && routeOf(a.getAttribute('href')).key === current.key) setMenu(false);
+  // On a mouse, resting on the dots opens the page list; it closes once the pointer has left both
+  let menuTimer = 0;
+  [menuBtn, menu].forEach(el => {
+    el.addEventListener('mouseenter', () => { if (canHover()) { clearTimeout(menuTimer); setMenu(true); } });
+    el.addEventListener('mouseleave', () => { if (canHover()) menuTimer = setTimeout(() => setMenu(false), 180); });
   });
-  // No Instagram account linked yet, so that one stays inert
-  $$('[data-noop]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  addEventListener('pointerdown', e => {
+    if (menuOpen && !menu.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
+  });
+
+  const workItem = $('#workItem');
+  const workLink = $('a', workItem);
+  const canHover = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+  let dropTimer = 0;
+  function setDrop(open) {
+    clearTimeout(dropTimer);
+    workItem.classList.toggle('is-open', open);
+    workLink.setAttribute('aria-expanded', String(open));
+  }
+  workItem.addEventListener('mouseenter', () => { if (canHover()) setDrop(true); });
+  workItem.addEventListener('mouseleave', () => { dropTimer = setTimeout(() => setDrop(false), 140); });
+  workItem.addEventListener('focusin', () => setDrop(true));
+  workItem.addEventListener('focusout', e => { if (!workItem.contains(e.relatedTarget)) setDrop(false); });
+  workItem.addEventListener('click', e => { if (e.target.closest('a')) setDrop(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && workItem.classList.contains('is-open')) { setDrop(false); workLink.focus(); } });
 
   /* ---------- Content ---------- */
 
-  // Card shapes follow the work, in data.js order: Clothing and Embed Banners wide, the two logo sets square,
-  // Misc (a poster cover) upright, Brand Identities a whole row. See .work-grid in site.css.
-  const SPANS = ['wide', 'wide', 'square', 'square', 'tall', 'full'];
-  $('#workGrid').innerHTML = projects.map((p, i) => `
-    <a class="card rv ${SPANS[i % SPANS.length]}${p.contain ? ' contain' : ''}${p.onBlack ? ' on-black' : ''}" href="#/work/${p.slug}">
-      <figure><img src="${SPANS[i % SPANS.length] === 'full' ? p.cover.src : p.cover.sm}" width="${p.cover.w}" height="${p.cover.h}" alt="${esc(p.title)}: cover image" loading="lazy" decoding="async"></figure>
-      <div class="card-meta"><span class="num">${pad(i + 1)}</span><h3>${esc(p.title)}</h3><span class="card-tags">${p.tags.map(esc).join(' · ')}</span>${p.price ? `<span class="card-price">${esc(p.price)}</span>` : ''}</div>
-    </a>`).join('');
+  // Categories, in two groups (the aircraft page's Gulfstream and Bombardier)
+  const bySlug = Object.fromEntries(projects.map(p => [p.slug, p]));
+  const GROUPS = [
+    ['Logos and identity', ['vector-logos', 'logos', 'brand-identities']],
+    ['Graphics', ['clothing', 'embed-banners', 'misc']],
+  ].map(([title, slugs]) => [title, slugs.map(s => bySlug[s]).filter(Boolean)]);
+  const sizeOf = p => p.children?.length
+    ? `${p.children.length} ${p.children.length === 1 ? 'brand' : 'brands'}`
+    : p.video ? 'Clip' : `${p.images.length} pieces`;
+
+  $('#workCats').innerHTML = GROUPS.map(([title, list]) => `
+    <div class="cat-group rv">
+      <h2 class="cat-title">${esc(title)}</h2>
+      <ul>${list.map(p => `
+        <li><a href="#/work/${p.slug}"><span class="n">${esc(p.title)}</span><span class="r">${sizeOf(p)}</span><span class="go" aria-hidden="true">&rarr;</span></a></li>`).join('')}
+      </ul>
+    </div>`).join('');
+
+  $('#workDrop').innerHTML = `<div class="drop-grid">${GROUPS.map(([title, list]) => `
+    <div class="drop-col"><small>${esc(title)}</small>${list.map((p, i) => `
+      <a href="#/work/${p.slug}" role="menuitem" style="--d:${i}"><span class="thumb${p.onBlack || p.contain ? ' fit' : ''}"><img src="${p.cover.sm}" alt="" loading="lazy" decoding="async"></span><span class="txt"><b>${esc(p.title)}</b><em>${sizeOf(p)}</em></span></a>`).join('')}
+    </div>`).join('')}
+    <a class="drop-feature" href="#/work" role="menuitem"><span class="art"><img src="assets/work/brand-identities/valens-studio/02-sm.webp" alt="" loading="lazy"></span><b>All work <span aria-hidden="true">&rarr;</span></b><span>The reel, then every set.</span></a>
+  </div>`;
+
+  // The reel: five pieces, each at its own shape (the V square), in colour
+  const REEL = [
+    { folder: 'brand-identities/valens-studio', name: '02', cat: 'Valens Studio', label: 'Billboard' },
+    { folder: 'misc', name: 'r-02', cat: 'Misc', label: 'Metropolitan Police livery', crop: [72, 72, 72, 120], mark: true }, // the file has a white rounded frame, and its mark sat on it
+    { folder: 'misc', name: 'p-09', cat: 'Misc', label: 'V emblem', ratio: 1 },
+    { folder: 'vector-logos', name: '05', cat: 'Vector Logos', label: 'Florida Roleplay', bg: '#000' },
+    { folder: 'misc', name: 'p-07', cat: 'Misc', label: 'Porsche poster' },
+  ].map(it => ({ ...it, src: `assets/work/${it.folder}/${it.name}.webp`, alt: `${it.cat}: ${it.label}`, href: `#/work/${it.folder}` }));
+  const reelCap = $('#reelCap');
+  const reelView = $('#reelView');
+  window.VCEReel && VCEReel($('#reel'), {
+    images: REEL,
+    label: 'Selected work',
+    onActive: i => {
+      const it = REEL[i];
+      reelCap.innerHTML = `<b>${esc(it.label)}</b><span class="maker">${esc(it.cat)}</span>`;
+      reelView.href = it.href;
+    },
+    onSelect: i => { location.hash = REEL[i].href; },
+  });
 
   $('#aboutRows').innerHTML = projects.map((p, i) => `
     <li class="rv"><a href="#/work/${p.slug}"><span class="num">${pad(i + 1)}</span><h3>${esc(p.title)}</h3><p>${esc(p.short)}</p><span class="go">See the work &rarr;</span></a></li>`).join('');
@@ -324,11 +368,208 @@
   $('#footWork').innerHTML = projects.slice(0, 4).map(p => `<li><a href="#/work/${p.slug}">${esc(p.title)}</a></li>`).join('')
     + '<li><a href="#/work">All work</a></li>';
 
-  // Two-line title: the last word in italic, as in the other headlines
+  /* ---------- Home sections (after butter.video) ---------- */
+  // Trusted by. Not all of these are clients (some are people Vance has worked for, some just trust the work),
+  // so the heading says exactly that and nothing here should call them clients.
+  const TRUSTED = [
+    { logo: 'assets/trusted/lumis.webp', name: 'lumis' },
+    { logo: 'assets/trusted/pulse.webp', name: 'Pulse' },
+    { logo: 'assets/trusted/cove.webp', name: 'cove' },
+    { logo: 'assets/trusted/ile-customs.webp', name: 'ILE Customs' },
+    { logo: 'assets/trusted/texas-state.webp', name: 'Texas State' },
+    { logo: 'assets/trusted/oversite.webp', name: 'Oversite' },
+    { logo: 'assets/trusted/prc.webp', name: 'Police Roleplay Community', size: 1.6 }, // three lines of text: shown bigger
+    { logo: 'assets/trusted/asb-customs.webp', name: 'ASB Customs' },
+  ];
+  const trustedItem = t => t.logo
+    ? `<li><img src="${t.logo}" alt="${esc(t.name)}" loading="lazy"${t.size ? ` style="--size:${t.size}"` : ''}></li>`
+    : `<li><span>${esc(t.name)}</span></li>`;
+  // The row is drawn twice so the loop has no seam; the second copy is hidden from screen readers
+  $('#trusted').innerHTML = `<ul>${TRUSTED.map(trustedItem).join('')}</ul><ul aria-hidden="true">${TRUSTED.map(trustedItem).join('')}</ul>`;
+
+  /* ---------- Home motion (after butter.video) ---------- */
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const home = $('#home');
+  const clamp01 = v => Math.min(1, Math.max(0, v));
+  const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  // How far a pinned section has scrolled through: 0 when it reaches the top, 1 when its end does
+  const pinProgress = el => { const r = el.getBoundingClientRect(); return clamp01(-r.top / Math.max(1, r.height - innerHeight)); };
+
+  // The statement: words light up, then the pictures fly out of the sentence into the panel's tiles
+  const stmtSec = $('#statement');
+  const stmt = $('#stmt');
+  stmt.innerHTML = stmt.innerHTML.replace(/(<img[^>]*>)|([^\s<]+)/g, (m, img, word) => img ? `<span class="w chip">${img}</span>` : `<span class="w">${word}</span>`);
+  const stmtWords = $$('.w', stmt);
+  const chips = $$('.chip', stmt);
+  const slots = $$('.tl-slots span', stmtSec);
+  const tl = $('#tl');
+  const tlTime = $('#tlTime');
+  $('#tlRuler').innerHTML = Array.from({ length: 36 }, (_, i) => i % 6 ? '<i></i>' : `<i class="s"><em>${i / 6}s</em></i>`).join('');
+  const fliers = chips.map(c => {
+    const f = document.createElement('img');
+    f.className = 'fly' + (c.firstChild.classList.contains('clear') ? ' clear' : '');
+    f.src = c.firstChild.src;
+    f.alt = '';
+    $('.stmt-pin', stmtSec).append(f);
+    return f;
+  });
+  function paintStatement() {
+    if (reducedMotion) { stmtWords.forEach(w => w.classList.add('lit')); return; }
+    const p = pinProgress(stmtSec);
+    const lit = Math.round(clamp01(p / .26) * stmtWords.length);
+    stmtWords.forEach((w, i) => w.classList.toggle('lit', i < lit));
+    // The panel rises in from below
+    const rise = ease(clamp01((p - .22) / .3));
+    tl.style.transform = `translateY(${(1 - rise) * 70}vh)`;
+    tl.style.opacity = rise;
+    tlTime.textContent = `00:${(p * 12).toFixed(2).padStart(5, '0')}`;
+    // Each picture leaves its place in the sentence for its tile, one after another
+    const host = stmtSec.querySelector('.stmt-pin').getBoundingClientRect();
+    chips.forEach((c, i) => {
+      const t = ease(clamp01((p - .36 - i * .05) / .3));
+      const from = c.getBoundingClientRect();
+      const to = slots[i].getBoundingClientRect();
+      const f = fliers[i];
+      const x = lerp(from.left, to.left, t) - host.left, y = lerp(from.top, to.top, t) - host.top;
+      const w = lerp(from.width, to.width, t), h = lerp(from.height, to.height, t);
+      f.style.transform = `translate(${x}px, ${y}px)`;
+      f.style.width = `${w}px`;
+      f.style.height = `${h}px`;
+      f.classList.toggle('landed', t > .98);
+    });
+    // The sentence drifts up and fades back as the panel takes over
+    const away = ease(clamp01((p - .55) / .35));
+    stmt.style.transform = `translateY(${-away * 8}vh)`;
+    stmt.style.opacity = 1 - away * .75;
+  }
+
+  // Headings light up word by word as they scroll in (each word's opacity follows the scroll)
+  const wordHeads = $$('.words', home);
+  wordHeads.forEach(h => { h.innerHTML = h.textContent.split(' ').map(w => `<span>${esc(w)}</span>`).join(' '); });
+  function paintWords() {
+    const vh = innerHeight;
+    wordHeads.forEach(h => {
+      const words = h.children;
+      const r = h.getBoundingClientRect();
+      const t = reducedMotion ? 1 : clamp01((vh * .92 - r.top) / (vh * .45));
+      [...words].forEach((w, i) => { w.style.opacity = Math.max(.14, Math.min(1, t * (words.length + 1) - i)).toFixed(3); });
+    });
+  }
+
+  // Big pictures: they grow from slightly small as they come up, and the image drifts inside its frame
+  const pars = $$('[data-par]', home);
+  function paintPars() {
+    const vh = innerHeight;
+    pars.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -100 || r.top > vh + 100) return;
+      const enter = reducedMotion ? 1 : ease(clamp01((vh - r.top) / (vh * .75)));
+      const drift = reducedMotion ? 0 : (r.top + r.height / 2 - vh / 2) / vh; // -1 … 1 around the middle
+      el.style.setProperty('--in', enter.toFixed(4));
+      el.style.setProperty('--drift', drift.toFixed(4));
+    });
+  }
+
+  // Valens Studio's "at scale": the logos as app icons around the VCE tile
+  const APP_ICONS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'];
+  const tiles = [null, 0, 1, 2, 3, 4, 5, 'c', 6, 7, null, 8, 9, null, null]; // 5 × 3, the studio in the middle
+  $('#scGrid').innerHTML = tiles.map(t => t === 'c' ? '<span class="sc-tile spacer"></span>'
+    : `<span class="sc-tile${t === null ? ' empty' : ''}">${t === null ? '' : `<span class="sc-mark" style="--m:url(/assets/home/icons/${APP_ICONS[t]}.png)"></span>`}</span>`).join('');
+  $('#scTop').innerHTML = tiles.map(t => t === 'c'
+    ? '<span class="sc-tile center"><canvas class="sc-shimmer"></canvas><span class="sc-vce"></span></span>' : '<span class="sc-slot"></span>').join('');
+  const pieceCount = projects.reduce((n, p) => n + (p.children ? p.children.reduce((m, c) => m + c.images.length, 0) : p.images.length), 0);
+  const STATS = [
+    { value: pieceCount, suffix: '+', label: 'Pieces in the portfolio' },
+    { value: 16, suffix: 'px', label: 'Smallest size a mark is tested at' },
+    { value: 1, label: 'Designer, brief to final file' },
+    { value: 0, label: 'Templates used' },
+  ];
+  $('#scStats').innerHTML = STATS.map(st => `<div class="sc-stat"><p class="sc-num"><span class="reserve">${st.value}${st.suffix || ''}</span><span class="count" data-v="${st.value}" data-s="${st.suffix || ''}">${st.value}${st.suffix || ''}</span></p><p class="sc-label">${esc(st.label)}</p></div>`).join('<i></i>');
+  const scale = $('#scale');
+  let counted = false;
+  function countUp() {
+    counted = true;
+    if (reducedMotion) return;
+    $$('.count', scale).forEach(el => {
+      const v = +el.dataset.v, suf = el.dataset.s;
+      const t0 = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - t0) / 900);
+        el.textContent = Math.round(v * (1 - Math.pow(1 - k, 3))) + suf;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      el.textContent = '0' + suf;
+      requestAnimationFrame(step);
+    });
+  }
+  function paintScale() {
+    const p = reducedMotion ? 1 : pinProgress(scale);
+    scale.style.setProperty('--p', p.toFixed(4));
+    if (p > .66 && !counted) countUp();
+    if (p < .3) counted = false;
+  }
+  // The lit VCE tile: a grid of tiny lights, each with a small chance of changing every frame
+  (() => {
+    const canvas = $('.sc-shimmer', scale);
+    const ctx = canvas.getContext('2d');
+    const cols = 34, rows = 34;
+    let lights = [];
+    const draw = initial => {
+      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+      if (!w) return;
+      if (initial) {
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        lights = Array.from({ length: cols * rows }, () => Math.random() * .4);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const unit = w / (cols * 4);
+      lights.forEach((o, i) => {
+        if (!initial && Math.random() < .015) lights[i] = Math.random() * .4;
+        ctx.fillStyle = `rgba(255,255,255,${lights[i]})`;
+        ctx.fillRect(Math.floor(i / rows) * 4 * unit, (i % rows) * 4 * unit, 1.5 * unit, 1.5 * unit);
+      });
+    };
+    new ResizeObserver(() => draw(true)).observe(canvas);
+    if (!reducedMotion) setInterval(() => { if (!document.hidden && body.classList.contains('at-home')) { const r = canvas.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) draw(false); } }, 50);
+  })();
+
+  function paintHome() { paintStatement(); paintWords(); paintPars(); paintScale(); }
+
+  /* ---------- Smooth scrolling (Butter uses Lenis): the wheel eases each page instead of jumping ---------- */
+  function smoothScroll(el) {
+    if (reducedMotion || !matchMedia('(pointer: fine)').matches) return;
+    let target = el.scrollTop, cur = target, raf = 0, ours = false;
+    const tick = () => {
+      cur += (target - cur) * .1;
+      if (Math.abs(target - cur) < .5) cur = target;
+      ours = true;
+      el.scrollTop = cur;
+      raf = cur !== target ? requestAnimationFrame(tick) : 0;
+    };
+    el.addEventListener('wheel', e => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      // Leave inner scrolling boxes (the search list, a sideways row) alone
+      for (let n = e.target; n && n !== el; n = n.parentElement) {
+        if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+      }
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? el.clientHeight : 1;
+      if (!raf) cur = target = el.scrollTop;
+      target = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, target + e.deltaY * unit));
+      if (!raf) raf = requestAnimationFrame(tick);
+    }, { passive: false });
+    // Keys, the scrollbar or a jump to the top: follow along
+    el.addEventListener('scroll', () => { if (ours) { ours = false; return; } if (!raf) cur = target = el.scrollTop; });
+  }
+  [home, ...$$('[data-page]')].forEach(smoothScroll);
+
+  // Two-line title: the last word in the grey gradient, as in the other headlines
   function titleLines(title) {
     const words = title.split(' ');
     const last = words.pop();
-    return (words.length ? `<span class="t" data-t>${esc(words.join(' '))}</span>` : '') + `<span class="t it" data-t>${esc(last)}</span>`;
+    return (words.length ? `<span class="t" data-t>${esc(words.join(' '))}</span>` : '') + `<span class="t g" data-t>${esc(last)}</span>`;
   }
 
   let shots = [];
@@ -491,11 +732,9 @@
   /* ---------- Pages and routing (Jet PDP) ---------- */
   const pageEls = Object.fromEntries($$('[data-page]').map(el => [el.dataset.page, el]));
   const foot = $('#siteFoot');
-  const wipeEl = $('#wipe');
   const TITLES = { work: 'Work', about: 'About', services: 'Services', contact: 'Contact', legal: 'Legal' };
   let activePage = null;
   let current = { key: null };
-  let busy = false;
 
   function routeOf(hash) {
     const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
@@ -526,18 +765,38 @@
     });
   }
 
+  // Butter's navbar: scroll down and the links fold into the left panel; scroll up (or point at it) and they come back
+  const nav = $('#nav');
+  let lastY = 0;
+  function foldNav(el) {
+    const y = el.scrollTop;
+    if (Math.abs(y - lastY) < 6) return;
+    nav.classList.toggle('folded', y > lastY && y > 120);
+    lastY = y;
+  }
+  $('.nav-l', nav).addEventListener('mouseenter', () => nav.classList.remove('folded'));
+
   function setPage(route) {
     Object.values(pageEls).forEach(el => el.classList.remove('active'));
     $$('video', pageEls.project).forEach(v => v.pause());
     const home = route.name === 'home';
     body.classList.toggle('at-home', home);
     body.classList.toggle('page-on', !home);
-    // The header pill marks where you are; project pages count as Work
+    // The navbar marks where you are; project pages count as Work
     const section = route.name === 'project' ? 'work' : route.name;
-    $$('.ice-pill a').forEach(a => a.dataset.route === section ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    $$('#nav [data-route], #navMenu [data-route]').forEach(a => a.dataset.route === section ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    nav.classList.remove('folded');
+    lastY = 0;
     if (home) {
-      activePage = null;
+      const el = $('#home');
+      activePage = el;
+      $$('.seen', el).forEach(n => n.classList.remove('seen'));
+      $('.foot-slot', el).append(foot);
+      el.scrollTop = 0;
       window.VCECrowd && VCECrowd.arrive();
+      halftone.relayout();
+      revealInView();
+      paintHome();
     } else {
       window.VCECrowd && VCECrowd.leave();
       if (route.name === 'project') renderProject(route.slug, route.sub);
@@ -552,49 +811,25 @@
       if (route.name === 'legal') runJump();
     }
   }
-  Object.values(pageEls).forEach(el => el.addEventListener('scroll', revealInView, { passive: true }));
+  Object.values(pageEls).forEach(el => el.addEventListener('scroll', () => { revealInView(); foldNav(el); }, { passive: true }));
+  let homeFrame = 0;
+  home.addEventListener('scroll', () => {
+    revealInView();
+    foldNav(home);
+    if (!homeFrame) homeFrame = requestAnimationFrame(() => { homeFrame = 0; paintHome(); });
+  }, { passive: true });
+  addEventListener('resize', () => { if (body.classList.contains('at-home')) paintHome(); });
   addEventListener('resize', revealInView);
 
-  function wipe(midway) {
-    busy = true;
-    if (reduced) {
-      midway();
-      busy = false;
-      return;
-    }
-    wipeEl.classList.add('run');
-    void wipeEl.offsetWidth;
-    wipeEl.classList.add('in');
-    setTimeout(() => {
-      midway();
-      wipeEl.classList.add('out');
-      setTimeout(() => {
-        $$('i', wipeEl).forEach(s => { s.style.transition = 'none'; });
-        wipeEl.classList.remove('run', 'in', 'out');
-        void wipeEl.offsetWidth;
-        $$('i', wipeEl).forEach(s => { s.style.transition = ''; });
-        busy = false;
-        const next = routeOf(location.hash);
-        if (next.key !== current.key) navigate(next);
-      }, 900);
-    }, 760);
-  }
-
   function navigate(route) {
-    if (route.key === current.key) {
-      if (menuOpen) setMenu(false);
-      if (searchOpen) setSearch(false);
-      return;
-    }
-    if (busy) return;
+    if (menuOpen) setMenu(false);
+    if (searchOpen) setSearch(false);
+    setDrop(false);
+    if (route.key === current.key) return;
     current = route;
     setTitle(route);
-    wipe(() => {
-      if (menuOpen) setMenu(false);
-      if (searchOpen) setSearch(false);
-      setPage(route);
-      (activePage || $('#home')).focus({ preventScroll: true });
-    });
+    setPage(route);
+    (activePage || $('#home')).focus({ preventScroll: true });
   }
 
   /* ---------- Footer wordmark: "vce" in halftone dots (the Move footer's mechanics) ---------- */
@@ -604,7 +839,7 @@
     const ctx = canvas.getContext('2d');
     const GAP = 5; // px between dot centres
     const PUSH = 80; // px the pointer reaches
-    const REST = .035; // dot opacity at rest
+    const REST = .07; // dot opacity at rest
     const STIRRED = .2; // opacity of a dot pushed well off its place
     const markImg = new Image();
     markImg.src = 'assets/brand/mark.png';
