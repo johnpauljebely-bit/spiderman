@@ -409,6 +409,12 @@ window.VCE_PROJECTS = [
         "sm": "assets/work/misc/p-09-sm.webp",
         "w": 1080,
         "h": 1080
+      },
+      {
+        "src": "assets/work/misc/p-10.webp",
+        "sm": "assets/work/misc/p-10-sm.webp",
+        "w": 1920,
+        "h": 1080
       }
     ],
     "art": {
