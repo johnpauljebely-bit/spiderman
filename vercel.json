@@ -3,67 +3,7 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/app",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/docs",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/admin",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/anipanel",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/anipanel/:path*",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/helloglass",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/helloglass/:path*",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/patchpixelizer",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/patchpixelizer/:path*",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/tessera",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/tessera/:path*",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/badgepixelizer",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/badgepixelizer/:path*",
+      "source": "/(anipanel|helloglass|patchpixelizer|tessera|badgepixelizer|app|docs|admin)(/.*)?",
       "destination": "/",
       "permanent": false
     }
