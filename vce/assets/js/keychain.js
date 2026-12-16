@@ -335,6 +335,15 @@ piece('carabiner', carabiner, caraGhost, pends[0], { fx: -0.72, fy: 0.4, rz: 0.5
 piece('ring', splitRing, ringGhost, pends[1], { fx: 0.6, fy: 0.5, rx: 1.0, rz: 0.2, s: 1.1, z: -0.5 });
 
 // Charms hang from points along the bottom of the ring
+// Each charm's rough shape, as a few spheres [x, y, radius] in its own frame, so charms can't pass through each other
+const HULLS = {
+  tag: [[0, -1.05, 0.44], [0, -1.6, 0.44], [0, -2.15, 0.44], [0, -2.65, 0.42]],
+  key: [[0, -0.66, 0.4], [0.04, -1.2, 0.2], [0.06, -1.55, 0.2], [0.06, -1.9, 0.2]],
+  star: [[0, -0.82, 0.58]],
+  v: [[-0.3, -0.52, 0.34], [0.3, -0.52, 0.34], [0, -1.05, 0.34]],
+  dice: [[0, -0.62, 0.42]],
+  cursor: [[0.18, -0.55, 0.32], [0.38, -0.95, 0.3]],
+};
 const CHARMS = [
   { name: 'tag', build: tagCharm, links: 1, a: -0.12, len: 2.0, rest: { z: -0.04, y: 0.2 }, scatter: { fx: 0.72, fy: 0.04, rz: -0.38, ry: -0.5, s: 1.0, z: 1 } },
   { name: 'key', build: keyCharm, links: 2, a: -1.25, len: 1.7, rest: { z: -0.72, y: -0.5 }, scatter: { fx: -0.64, fy: -0.42, rz: -1.0, ry: 0.3, s: 1.0, z: 0.4 } },
@@ -351,6 +360,8 @@ CHARMS.forEach(c => {
   const ghost = new THREE.Group();
   pivot.add(ghost);
   const p = new Pend(pivot, c.len + c.links * PITCH, c.rest);
+  const drop = -c.links * PITCH + 0.02;
+  p.hull = HULLS[c.name].map(([x, y, r]) => ({ local: new THREE.Vector3(x, y + drop, 0), r, at: new THREE.Vector3() }));
   pends.push(p);
   piece(c.name, () => onChain(c.build(), c.links), ghost, p, c.scatter);
 });
@@ -467,10 +478,65 @@ const release = () => {
 sceneEl.addEventListener('pointerup', release);
 sceneEl.addEventListener('pointercancel', release);
 
+/* ---------- Charms knock into each other instead of passing through ---------- */
+// Works in the ring's frame (rig units). Where two charms' spheres overlap, each is turned about its pivot just
+// enough to part them, and any speed they had towards each other is bounced back a little.
+const charmPends = pends.filter(p => p.hull);
+const ringInv = new THREE.Matrix4(), toRing = new THREE.Matrix4();
+const _n = new THREE.Vector3(), _r = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3(), _vj = new THREE.Vector3();
+function hullsToRing() {
+  ringInv.copy(ringPivot.matrixWorld).invert();
+  charmPends.forEach(p => {
+    const ghost = pieces.find(x => x.pend === p).ghost;
+    toRing.multiplyMatrices(ringInv, ghost.matrixWorld);
+    p.hull.forEach(h => h.at.copy(h.local).applyMatrix4(toRing));
+  });
+}
+// The bob velocity of a point on pendulum p from its angular speed
+function pointVel(p, at, out) {
+  _r.copy(at).sub(p.obj.position);
+  _w.set(p.w.x, 0, p.w.z);
+  return out.crossVectors(_w, _r);
+}
+// Turn pendulum p so its point `at` moves by d (small), and its speed by dv
+function nudge(p, at, d, dv) {
+  _r.copy(at).sub(p.obj.position);
+  const rr = Math.max(0.2, _r.lengthSq());
+  _w.crossVectors(_r, d).divideScalar(rr);
+  p.a.x += _w.x; p.a.z += _w.z; // swing only: twisting them on every knock makes them spin
+  if (dv) { _w.crossVectors(_r, dv).divideScalar(rr); p.w.x += _w.x; p.w.z += _w.z; }
+}
+function collide() {
+  hullsToRing();
+  let any = false;
+  for (let i = 0; i < charmPends.length; i++) for (let j = i + 1; j < charmPends.length; j++) {
+    const A = charmPends[i], B = charmPends[j];
+    // A charm being dragged is heavy: the others get out of its way
+    const ma = A.drag ? 0.1 : 1, mb = B.drag ? 0.1 : 1, sum = ma + mb;
+    for (const ha of A.hull) for (const hb of B.hull) {
+      // Depth counts for less: two charms that look overlapping from the front bump even if one is a bit behind
+      _n.copy(ha.at).sub(hb.at);
+      _n.z *= 0.1;
+      const dist = _n.length(), gap = ha.r + hb.r - dist;
+      if (gap <= 0) continue;
+      any = true;
+      if (dist < 1e-4) _n.set(1, 0, 0); else _n.divideScalar(dist);
+      // How fast they're closing along the line between them
+      const closing = pointVel(A, ha.at, _v).dot(_n) - pointVel(B, hb.at, _vj).dot(_n);
+      const bounce = closing < 0 ? -closing * 1.3 : 0;
+      nudge(A, ha.at, _v.copy(_n).multiplyScalar(gap * ma / sum), _vj.copy(_n).multiplyScalar(bounce * ma / sum));
+      nudge(B, hb.at, _v.copy(_n).multiplyScalar(-gap * mb / sum), _vj.copy(_n).multiplyScalar(-bounce * mb / sum));
+    }
+  }
+  return any;
+}
+
 /* ---------- Loop ---------- */
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
 const SQ = new THREE.Quaternion(), SE = new THREE.Euler(), SP = new THREE.Vector3();
-let last = performance.now(), time = 0;
+let last = performance.now(), time = 0, flung = 0;
+// Which way each piece flies off: up, and out towards its own side
+const FLING = [[-0.5, 1.6], [0.6, 1.9], [0.7, 1.4], [-0.6, 1.5], [0.5, 2.1], [-0.7, 1.7], [0.6, 1.3], [-0.5, 2.0]];
 function frame(now) {
   requestAnimationFrame(frame);
   const visible = document.body.classList.contains('at-home') && sceneEl.getBoundingClientRect().bottom > 0;
@@ -479,10 +545,23 @@ function frame(now) {
   last = now;
   time += dt;
   t = ease(scrollProgress());
+  // Leaving: from just before the note starts to scroll away, the pieces fling off faster than it, speeding up
+  // as they go. They follow a smoothed copy of the scroll, so they carry on a moment after you stop.
+  const end = sceneEl.offsetHeight / innerHeight - 1;
+  const goal = Math.max(0, scrolled - (end - 0.3));
+  flung += (goal - flung) * (1 - Math.exp(-dt * 5));
   // Physics in small steps, so fast swings stay steady
   const breeze = reduced ? 0 : Math.sin(time * 0.9) * 0.05 + Math.sin(time * 2.3) * 0.02;
-  const steps = 3;
-  for (let i = 0; i < steps; i++) { pends.forEach(p => p.step(dt / steps, breeze)); rig.updateMatrixWorld(true); }
+  const steps = 4;
+  for (let i = 0; i < steps; i++) {
+    pends.forEach(p => p.step(dt / steps, breeze));
+    rig.updateMatrixWorld(true);
+    // A couple of passes, so a charm pushed into a third one gets sorted out too
+    for (let k = 0; k < 2 && collide(); k++) {
+      charmPends.forEach(p => p.obj.rotation.set(p.a.x, p.a.y, p.a.z, 'YXZ'));
+      rig.updateMatrixWorld(true);
+    }
+  }
   // Each piece: where the keychain puts it, eased towards its own spot beside the note as you scroll
   const px = (pointer.x - 0.5) * 2, py = (pointer.y - 0.5) * 2;
   pieces.forEach((p, i) => {
@@ -496,9 +575,11 @@ function frame(now) {
     p.spinV = (p.spinV || 0) * Math.pow(0.4, dt);
     const hold = Math.max(0, scrolled - 0.6); // drifting starts as the pieces settle round the note
     const [dy, dr] = DRIFT[i % DRIFT.length];
-    SP.set(lay.fx * viewW / 2 + px * 0.12 * (1 + s.z * 0.2),
-      lay.fy * viewH / 2 - py * 0.1 + Math.sin(time * 0.8 + i * 1.7) * 0.09 + hold * dy * 0.55 * viewH * (narrow ? 0.6 : 1), s.z);
-    SE.set((s.rx || 0) + Math.sin(time * 0.5 + i) * 0.12 + hold * dr * 0.5, (s.ry || 0) + time * 0.22 * (i % 2 ? 1 : -1) + p.spin + hold * dr * 1.4, (s.rz || 0) + hold * dr * 0.4);
+    const [fx, fy] = FLING[i % FLING.length];
+    const f = flung * flung * 3 + flung * 0.8; // accelerating: slow to start, then gone
+    SP.set(lay.fx * viewW / 2 + px * 0.12 * (1 + s.z * 0.2) + f * fx * viewW * 0.35,
+      lay.fy * viewH / 2 - py * 0.1 + Math.sin(time * 0.8 + i * 1.7) * 0.09 + hold * dy * 0.55 * viewH * (narrow ? 0.6 : 1) + f * fy * viewH * 0.5, s.z);
+    SE.set((s.rx || 0) + Math.sin(time * 0.5 + i) * 0.12 + hold * dr * 0.5 + f * dr * 2, (s.ry || 0) + time * 0.22 * (i % 2 ? 1 : -1) + p.spin + hold * dr * 1.4 + f * dr * 3, (s.rz || 0) + hold * dr * 0.4 + f * dr * 1.5);
     SQ.setFromEuler(SE);
     p.holder.position.lerpVectors(P, SP, t);
     p.holder.quaternion.slerpQuaternions(Q, SQ, t);
