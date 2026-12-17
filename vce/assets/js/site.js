@@ -380,6 +380,8 @@
     { logo: 'assets/trusted/oversite.webp', name: 'Oversite' },
     { logo: 'assets/trusted/prc.webp', name: 'Police Roleplay Community', size: 1.6 }, // three lines of text: shown bigger
     { logo: 'assets/trusted/asb-customs.webp', name: 'ASB Customs' },
+    { logo: 'assets/trusted/torrance.webp', name: 'Torrance' },
+    { logo: 'assets/trusted/erlc-packages.webp', name: 'ERLC Packages' },
   ];
   const trustedItem = t => t.logo
     ? `<li><img src="${t.logo}" alt="${esc(t.name)}" loading="lazy"${t.size ? ` style="--size:${t.size}"` : ''}></li>`
