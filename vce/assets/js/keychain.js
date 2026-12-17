@@ -4,11 +4,11 @@
 // Each charm is its own pendulum: grab one and swing it, sweep the cursor through them, and they knock about.
 // Scrolling down, the keychain comes apart and the pieces drift along beside the note under the hero.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const canvas = document.getElementById('kc');
 const sceneEl = document.getElementById('kcScene');
+const note = document.getElementById('note');
 const home = document.getElementById('home');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -26,10 +26,30 @@ renderer.toneMappingExposure = 1;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-const key = new THREE.DirectionalLight(0xffffff, 1.6);
+// A photo studio for the pieces to reflect, like Butter's keys: a dark room with a few bright softboxes and strip
+// lights. Metal picks up crisp bright and dark bands from it, and glossy plastic gets sharp highlights.
+function studio() {
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(24, 24, 24), new THREE.MeshBasicMaterial({ color: 0x4a4a4a, side: THREE.BackSide })));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ color: 0xb8b8b8 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -11.5; s.add(floor);
+  const light = (w, h, power, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+  };
+  light(10, 4, 7, 0, 10, 3);     // big softbox overhead
+  light(1.6, 12, 5, -10, 1, 4);  // tall strip on the left
+  light(1.2, 10, 3.5, 10, 2, -1); // thinner strip on the right
+  light(9, 1.4, 2.2, 0, -4, 10); // low bounce in front
+  light(5, 5, 1.2, 3, 3, -11);   // soft fill behind
+  light(9, 6, 2.4, -2, 2, 11);   // big soft panel behind the camera, so faces turned to you catch light
+  light(14, 0.5, 0.05, 0, 0.5, 10.5); // a dark seam across it, so flat chrome still shows a band
+  return pmrem.fromScene(s, 0.015).texture;
+}
+scene.environment = studio();
+const key = new THREE.DirectionalLight(0xffffff, 1.3);
 key.position.set(3, 6, 8);
-scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
+scene.add(key, new THREE.AmbientLight(0xffffff, 0.75));
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
 camera.position.set(0, 0, 16);
@@ -37,20 +57,26 @@ const viewH = 2 * 16 * Math.tan(THREE.MathUtils.degToRad(16)); // visible height
 let viewW = viewH;
 
 /* ---------- Materials ---------- */
-const chrome = new THREE.MeshPhysicalMaterial({ color: 0xdfe2e7, metalness: 1, roughness: 0.14, envMapIntensity: 1.25 });
-const brushed = new THREE.MeshPhysicalMaterial({ color: 0xcfd3d9, metalness: 1, roughness: 0.32 });
+const chrome = new THREE.MeshPhysicalMaterial({ color: 0xf1f2f4, metalness: 1, roughness: 0.06 });
+const brushed = new THREE.MeshPhysicalMaterial({ color: 0xd9dbe0, metalness: 1, roughness: 0.3, anisotropy: 0.8 });
+// Nickel for the key: brushed along its length, a touch warmer than the chrome
+const nickel = new THREE.MeshPhysicalMaterial({ color: 0xd8d2c4, metalness: 1, roughness: 0.2, anisotropy: 0.9, anisotropyRotation: Math.PI / 2 });
+const darkSteel = new THREE.MeshPhysicalMaterial({ color: 0x55565a, metalness: 1, roughness: 0.45 });
+// The carabiner: glossy anodised orange, like Butter's
+const anodised = new THREE.MeshPhysicalMaterial({ color: 0xff5a12, metalness: 0.6, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04 });
 const acrylicBlue = new THREE.MeshPhysicalMaterial({
   color: 0x3355ff, transmission: 0.9, thickness: 0.6, roughness: 0.1, ior: 1.49, clearcoat: 1, clearcoatRoughness: 0.04,
-  attenuationColor: new THREE.Color(0x1736e8), attenuationDistance: 0.7, specularIntensity: 1,
+  attenuationColor: new THREE.Color(0x1736e8), attenuationDistance: 0.7, specularIntensity: 1, dispersion: 4,
 });
 const acrylicRed = new THREE.MeshPhysicalMaterial({
   color: 0xff2a36, transmission: 0.82, thickness: 0.5, roughness: 0.08, ior: 1.5, clearcoat: 1,
-  attenuationColor: new THREE.Color(0xc4101c), attenuationDistance: 0.5,
+  attenuationColor: new THREE.Color(0xc4101c), attenuationDistance: 0.5, dispersion: 4,
 });
-const glossy = (color, rough = 0.26) => new THREE.MeshPhysicalMaterial({ color, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.3 });
-const pinkMat = glossy(0xff6fae);
-const greenMat = glossy(0x7ee82a, 0.3);
-const orangeMat = glossy(0xff5a1f, 0.22);
+const glossy = (color, rough = 0.2) => new THREE.MeshPhysicalMaterial({ color, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1 });
+// The star: candy-pink metal flake, like Butter's magenta disc
+const pinkMat = new THREE.MeshPhysicalMaterial({ color: 0xff4cc0, metalness: 0.3, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03 });
+const greenMat = glossy(0x52e01e, 0.22);
+const orangeMat = glossy(0xffcc12, 0.18); // the cursor, now yellow so it doesn't match the carabiner
 const white = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6 });
 
 /* ---------- Geometry helpers ---------- */
@@ -69,14 +95,15 @@ const tube = (pts, radius, closed, mat, seg = 220) =>
 // A small oval chain link
 function link(w = 0.24, h = 0.44, r = 0.035) { return tube(stadium(w, h, 48), r, true, chrome, 80); }
 // A small jump ring
-function jumpRing(R = 0.12, r = 0.028) { return new THREE.Mesh(new THREE.TorusGeometry(R, r, 14, 48), chrome); }
+function jumpRing(R = 0.09, r = 0.021) { return new THREE.Mesh(new THREE.TorusGeometry(R, r, 14, 48), chrome); }
 // A short chain of n links, with the charm hung from the last one
-const PITCH = 0.3;
+const PITCH = 0.2;
+const chainLink = stadium(0.15, 0.29, 40);
 function onChain(charm, n) {
   const g = new THREE.Group();
   for (let i = 0; i < n; i++) {
-    const l = link(0.2, 0.42, 0.03);
-    l.position.y = -0.17 - i * PITCH;
+    const l = tube(chainLink, 0.021, true, chrome, 60);
+    l.position.y = -0.12 - i * PITCH;
     if (i % 2) l.rotation.y = Math.PI / 2;
     g.add(l);
   }
@@ -105,9 +132,9 @@ function carabiner() {
   let start = pts.findIndex((p, i) => isGap(pts[(i - 1 + pts.length) % pts.length]) && !isGap(p));
   const body = [];
   for (let i = 0; i < pts.length; i++) { const p = pts[(start + i) % pts.length]; if (!isGap(p)) body.push(p); }
-  g.add(tube(body, CARA_R, false, chrome, 260));
+  g.add(tube(body, CARA_R, false, anodised, 260));
   // End caps where the body meets the gate
-  [body[0], body[body.length - 1]].forEach(p => { const s = new THREE.Mesh(new THREE.SphereGeometry(CARA_R, 20, 14), chrome); s.position.copy(p); g.add(s); });
+  [body[0], body[body.length - 1]].forEach(p => { const s = new THREE.Mesh(new THREE.SphereGeometry(CARA_R, 20, 14), anodised); s.position.copy(p); g.add(s); });
   // The gate: a thinner bar, slightly proud of the body
   const gate = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, gTop - gBot, 20), brushed);
   gate.position.set(CARA_W / 2 - 0.01, (gTop + gBot) / 2, 0.02);
@@ -144,8 +171,7 @@ markTex.colorSpace = THREE.SRGBColorSpace;
 markTex.anisotropy = 8;
 function tagCharm() {
   const g = new THREE.Group();
-  const l1 = link(); l1.position.y = -0.2; g.add(l1);
-  const l2 = link(); l2.position.y = -0.52; l2.rotation.y = Math.PI / 2; g.add(l2);
+  const jr = jumpRing(); jr.rotation.y = Math.PI / 2; jr.position.y = -0.1; g.add(jr);
   const w = 0.92, h = 2.35, r = 0.42;
   const s = new THREE.Shape();
   s.moveTo(-w / 2 + r, 0); s.lineTo(w / 2 - r, 0); s.quadraticCurveTo(w / 2, 0, w / 2, -r);
@@ -153,15 +179,20 @@ function tagCharm() {
   s.quadraticCurveTo(-w / 2, -h, -w / 2, -h + r); s.lineTo(-w / 2, -r); s.quadraticCurveTo(-w / 2, 0, -w / 2 + r, 0);
   const hole = new THREE.Path(); hole.absarc(0, -0.24, 0.1, 0, Math.PI * 2, true); s.holes.push(hole);
   const body = puffy(s, 0.12, 0.06, acrylicBlue, 5);
-  body.position.y = -0.62;
+  body.position.y = 0.04;
   g.add(body);
+  // A chrome eyelet lining the hole
+  const eyelet = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.045, 14, 40), chrome);
+  eyelet.scale.z = 1.6;
+  eyelet.position.y = -0.2;
+  g.add(eyelet);
   // The mark, white, on both faces
   const ar = MARK_AR;
   [1, -1].forEach(side => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.32 / ar), new THREE.MeshPhysicalMaterial({ map: markTex, transparent: true, roughness: 0.4, clearcoat: 0.5, depthWrite: false }));
     m.rotation.z = Math.PI / 2;
     if (side < 0) m.rotation.y = Math.PI;
-    m.position.set(0, -0.62 - 1.38, side * 0.125);
+    m.position.set(0, 0.04 - 1.38, side * 0.125);
     g.add(m);
   });
   return g;
@@ -169,11 +200,11 @@ function tagCharm() {
 
 function keyCharm() {
   const g = new THREE.Group();
-  const jr = jumpRing(0.13); jr.rotation.y = Math.PI / 2; jr.position.y = -0.14; g.add(jr);
+  const jr = jumpRing(0.1); jr.rotation.y = Math.PI / 2; jr.position.y = -0.16; g.add(jr);
   // The bow: a ring with a hole
   const bow = new THREE.Shape(); bow.absarc(0, -0.62, 0.4, 0, Math.PI * 2, false);
   const h = new THREE.Path(); h.absarc(0, -0.4, 0.11, 0, Math.PI * 2, true); bow.holes.push(h);
-  const b = puffy(bow, 0.07, 0.03, chrome, 3); b.position.y = -0.07; g.add(b);
+  const b = puffy(bow, 0.07, 0.03, nickel, 3); b.position.y = -0.07; g.add(b);
   // The blade, with its teeth along one edge
   const s = new THREE.Shape();
   const top = -0.95, bot = -2.35, hw = 0.12;
@@ -182,13 +213,15 @@ function keyCharm() {
   s.lineTo(hw + 0.06, -1.5);
   teeth.forEach(([x, y]) => s.lineTo(x, y));
   s.lineTo(hw, bot + 0.1); s.lineTo(0, bot); s.lineTo(-hw, bot + 0.06); s.lineTo(-hw, top);
-  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }), chrome);
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }), nickel);
   blade.geometry.translate(0, 0, -0.035);
   blade.position.y = 0.1;
   g.add(blade);
   // A shoulder between the bow and the blade
-  const sh = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.14, 0.12, 3, 0.04), chrome);
+  const sh = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.14, 0.12, 3, 0.04), nickel);
   sh.position.y = -0.84; g.add(sh);
+  // The keyway: a groove cut down each face of the blade
+  [1, -1].forEach(side => { const k = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 0.012), darkSteel); k.position.set(-0.03, -1.52, side * 0.056); g.add(k); });
   return g;
 }
 
@@ -204,7 +237,7 @@ function starCharm() {
     i ? s.lineTo(x, y) : s.moveTo(x, y);
   }
   const m = puffy(s, 0.16, 0.16, pinkMat, 8);
-  m.position.y = -0.2;
+  m.position.y = -0.15;
   g.add(m);
   return g;
 }
@@ -215,14 +248,18 @@ function vCharm() {
   const s = new THREE.Shape();
   [[-0.62, 0], [-0.22, 0], [0, -0.68], [0.22, 0], [0.62, 0], [0.18, -1.22], [-0.18, -1.22]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
   const m = puffy(s, 0.18, 0.13, greenMat, 7);
-  m.position.y = -0.2;
-  g.add(m);
+  // Hung by the top of its left arm (the ring goes through a hole there), tilted the way its weight pulls it
+  m.position.set(0.42, -0.06, 0);
+  const arm = new THREE.Group();
+  arm.rotation.z = -0.5;
+  arm.add(m);
+  g.add(arm);
   return g;
 }
 
 function diceCharm() {
   const g = new THREE.Group();
-  const jr = jumpRing(0.11); jr.rotation.y = Math.PI / 2; jr.position.y = -0.1; g.add(jr);
+  const jr = jumpRing(); jr.rotation.y = Math.PI / 2; jr.position.y = -0.1; g.add(jr);
   const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 12), chrome); eye.position.y = -0.24; g.add(eye);
   const S = 0.64;
   const box = new THREE.Mesh(new RoundedBoxGeometry(S, S, S, 5, 0.11), acrylicRed);
@@ -257,9 +294,13 @@ function cursorCharm() {
   const s = new THREE.Shape();
   [[0, 0], [0, -1.05], [0.27, -0.8], [0.47, -1.2], [0.62, -1.13], [0.43, -0.74], [0.76, -0.74]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
   const m = puffy(s, 0.12, 0.08, orangeMat, 6);
-  m.position.y = -0.2;
-  m.rotation.z = 0.32; // hangs a little off its tip
-  g.add(m);
+  // Hung by its tip: the ring goes through a hole at the point, and it tilts the way its weight pulls it
+  m.position.x = 0.38;
+  const tip = new THREE.Group();
+  tip.position.y = -0.15;
+  tip.rotation.z = -0.25;
+  tip.add(m);
+  g.add(tip);
   return g;
 }
 
@@ -337,20 +378,20 @@ piece('ring', splitRing, ringGhost, pends[1], { fx: 0.6, fy: 0.5, rx: 1.0, rz: 0
 // Charms hang from points along the bottom of the ring
 // Each charm's rough shape, as a few spheres [x, y, radius] in its own frame, so charms can't pass through each other
 const HULLS = {
-  tag: [[0, -1.05, 0.44], [0, -1.6, 0.44], [0, -2.15, 0.44], [0, -2.65, 0.42]],
+  tag: [[0, -0.39, 0.44], [0, -0.94, 0.44], [0, -1.49, 0.44], [0, -1.99, 0.42]],
   key: [[0, -0.66, 0.4], [0.04, -1.2, 0.2], [0.06, -1.55, 0.2], [0.06, -1.9, 0.2]],
   star: [[0, -0.82, 0.58]],
-  v: [[-0.3, -0.52, 0.34], [0.3, -0.52, 0.34], [0, -1.05, 0.34]],
+  v: [[-0.17, -0.32, 0.34], [0.56, -0.72, 0.34], [-0.12, -1.09, 0.34]],
   dice: [[0, -0.62, 0.42]],
-  cursor: [[0.18, -0.55, 0.32], [0.38, -0.95, 0.3]],
+  cursor: [[0.1, -0.55, 0.32], [0.2, -0.95, 0.3]],
 };
 const CHARMS = [
-  { name: 'tag', build: tagCharm, links: 1, a: -0.12, len: 2.0, rest: { z: -0.04, y: 0.2 }, scatter: { fx: 0.72, fy: 0.04, rz: -0.38, ry: -0.5, s: 1.0, z: 1 } },
-  { name: 'key', build: keyCharm, links: 2, a: -1.25, len: 1.7, rest: { z: -0.72, y: -0.5 }, scatter: { fx: -0.64, fy: -0.42, rz: -1.0, ry: 0.3, s: 1.0, z: 0.4 } },
-  { name: 'star', build: starCharm, links: 2, a: 0.5, len: 1.0, rest: { z: 0.42, y: 0.35 }, scatter: { fx: 0.74, fy: -0.5, rz: 0.3, ry: 0.5, s: 1.1, z: 1.5 } },
-  { name: 'v', build: vCharm, links: 1, a: 1.2, len: 1.2, rest: { z: 0.85, y: -0.25 }, scatter: { fx: -0.76, fy: -0.02, rz: 0.2, ry: -0.4, s: 1.05, z: 1.2 } },
-  { name: 'dice', build: diceCharm, links: 4, a: -0.42, len: 1.0, rest: { z: -0.34, y: 0.15 }, scatter: { fx: 0.54, fy: -0.6, rz: 0.4, ry: 0.9, s: 1.2, z: 2 } },
-  { name: 'cursor', build: cursorCharm, links: 2, a: -0.85, len: 1.1, rest: { z: -0.5, y: 0.3, x: 0.25 }, scatter: { fx: -0.5, fy: -0.62, rz: -0.3, ry: 0.4, s: 1.1, z: 1.6 } },
+  { name: 'tag', build: tagCharm, links: 6, a: -0.12, len: 2.0, rest: { z: -0.04, y: 0.2 }, scatter: { fx: 0.72, fy: 0.04, rz: -0.38, ry: -0.5, s: 1.0, z: 1 } },
+  { name: 'key', build: keyCharm, links: 4, a: -1.25, len: 1.7, rest: { z: -0.72, y: -0.5 }, scatter: { fx: -0.64, fy: -0.42, rz: -1.0, ry: 0.3, s: 1.0, z: 0.4 } },
+  { name: 'star', build: starCharm, links: 4, a: 0.5, len: 1.0, rest: { z: 0.42, y: 0.35 }, scatter: { fx: 0.74, fy: -0.5, rz: 0.3, ry: 0.5, s: 1.1, z: 1.5 } },
+  { name: 'v', build: vCharm, links: 3, a: 1.2, len: 1.2, rest: { z: 0.85, y: -0.25 }, scatter: { fx: -0.76, fy: -0.02, rz: 0.2, ry: -0.4, s: 1.05, z: 1.2 } },
+  { name: 'dice', build: diceCharm, links: 7, a: -0.42, len: 1.0, rest: { z: -0.34, y: 0.15 }, scatter: { fx: 0.54, fy: -0.6, rz: 0.4, ry: 0.9, s: 1.2, z: 2 } },
+  { name: 'cursor', build: cursorCharm, links: 4, a: -0.85, len: 1.1, rest: { z: -0.5, y: 0.3, x: 0.25 }, scatter: { fx: -0.5, fy: -0.62, rz: -0.3, ry: 0.4, s: 1.1, z: 1.6 } },
 ];
 CHARMS.forEach(c => {
   const pivot = new THREE.Group();
@@ -539,7 +580,8 @@ let last = performance.now(), time = 0, flung = 0;
 const FLING = [[-0.5, 1.6], [0.6, 1.9], [0.7, 1.4], [-0.6, 1.5], [0.5, 2.1], [-0.7, 1.7], [0.6, 1.3], [-0.5, 2.0]];
 function frame(now) {
   requestAnimationFrame(frame);
-  const visible = document.body.classList.contains('at-home') && sceneEl.getBoundingClientRect().bottom > 0;
+  // Keeps going a screen past the scene, so the note's slow exit below is finished smoothly
+  const visible = document.body.classList.contains('at-home') && sceneEl.getBoundingClientRect().bottom > -innerHeight;
   if (!visible) { last = now; pends.forEach(p => { p.pp = null; }); return; }
   const dt = Math.min(0.033, (now - last) / 1000);
   last = now;
@@ -550,6 +592,11 @@ function frame(now) {
   const end = sceneEl.offsetHeight / innerHeight - 1;
   const goal = Math.max(0, scrolled - (end - 0.3));
   flung += (goal - flung) * (1 - Math.exp(-dt * 5));
+  // The note leaves with some resistance: it moves at about half the scroll speed while the pieces fly off
+  if (!reduced) {
+    const out = Math.max(0, scrolled - end) * innerHeight;
+    note.style.transform = out ? `translateY(${Math.min(out * 0.48, innerHeight * 0.42).toFixed(1)}px)` : '';
+  }
   // Physics in small steps, so fast swings stay steady
   const breeze = reduced ? 0 : Math.sin(time * 0.9) * 0.05 + Math.sin(time * 2.3) * 0.02;
   const steps = 4;

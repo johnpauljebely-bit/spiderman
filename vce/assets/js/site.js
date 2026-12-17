@@ -472,8 +472,9 @@
   }
 
   // Valens Studio's "at scale": the logos as app icons around the VCE tile
-  const APP_ICONS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'];
-  const tiles = [null, 0, 1, 2, 3, 4, 5, 'c', 6, 7, null, 8, 9, null, null]; // 5 × 3, the studio in the middle
+  // 11–14 are vector logos in one colour, to fill the corners
+  const APP_ICONS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14'];
+  const tiles = [10, 0, 1, 2, 3, 4, 5, 'c', 6, 7, 11, 8, 9, 12, 13]; // 5 × 3, the studio in the middle
   $('#scGrid').innerHTML = tiles.map(t => t === 'c' ? '<span class="sc-tile spacer"></span>'
     : `<span class="sc-tile${t === null ? ' empty' : ''}">${t === null ? '' : `<span class="sc-mark" style="--m:url(/assets/home/icons/${APP_ICONS[t]}.png)"></span>`}</span>`).join('');
   $('#scTop').innerHTML = tiles.map(t => t === 'c'
@@ -538,15 +539,20 @@
   function paintHome() { paintStatement(); paintWords(); paintPars(); paintScale(); }
 
   /* ---------- Smooth scrolling (Butter uses Lenis): the wheel eases each page instead of jumping ---------- */
-  function smoothScroll(el) {
+  // Wheel scrolling with weight, like Lenis on Butter: the page glides to where the wheel sends it and eases to a
+  // stop. `glide` is how quickly it catches up (per second: lower is heavier) and `push` how far each wheel step
+  // goes. The landing page is heavier, so it carries on a moment after you stop; the other pages are lighter.
+  function smoothScroll(el, { glide = 9, push = 1 } = {}) {
     if (reducedMotion || !matchMedia('(pointer: fine)').matches) return;
-    let target = el.scrollTop, cur = target, raf = 0, ours = false;
-    const tick = () => {
-      cur += (target - cur) * .1;
+    let target = el.scrollTop, cur = target, raf = 0, ours = false, last = 0;
+    const tick = now => {
+      const dt = Math.min(.05, last ? (now - last) / 1000 : 1 / 60);
+      last = now;
+      cur += (target - cur) * (1 - Math.exp(-glide * dt));
       if (Math.abs(target - cur) < .5) cur = target;
       ours = true;
       el.scrollTop = cur;
-      raf = cur !== target ? requestAnimationFrame(tick) : 0;
+      if (cur !== target) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; }
     };
     el.addEventListener('wheel', e => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
@@ -557,13 +563,14 @@
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? el.clientHeight : 1;
       if (!raf) cur = target = el.scrollTop;
-      target = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, target + e.deltaY * unit));
+      target = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, target + e.deltaY * unit * push));
       if (!raf) raf = requestAnimationFrame(tick);
     }, { passive: false });
     // Keys, the scrollbar or a jump to the top: follow along
     el.addEventListener('scroll', () => { if (ours) { ours = false; return; } if (!raf) cur = target = el.scrollTop; });
   }
-  [home, ...$$('[data-page]')].forEach(smoothScroll);
+  smoothScroll(home, { glide: 4.2, push: .9 });
+  $$('[data-page]').forEach(el => smoothScroll(el, { glide: 10, push: 1 }));
 
   // Two-line title: the last word in the grey gradient, as in the other headlines
   function titleLines(title) {
@@ -595,6 +602,8 @@
     back.textContent = `← ${sub ? parent.title : 'All work'}`;
     $('#pjCount').textContent = sub ? `${pad(k + 1)} / ${pad(kids.length)}` : `${pad(i + 1)} / ${pad(projects.length)}`;
     $('#pjTitle').innerHTML = titleLines(p.title);
+    delete $('#pjTitle').dataset.glow;
+    glowSplit($('#pjTitle'));
     $('#pjDesc').textContent = p.desc;
     const rows = [
       ['Role', p.role],
@@ -750,9 +759,45 @@
     document.title = t ? `${t} | Vance Creative Enterprises` : 'Vance Creative Enterprises';
   }
 
+  // Butter's heading reveal: each letter arrives as a cyan glow, turns violet then red, and settles into the ink,
+  // one after another. Headings are split into letters once; .seen (set as they come into view) plays it.
+  function glowSplit(el) {
+    if (el.dataset.glow === '1') return;
+    el.dataset.glow = '1';
+    el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+    let i = 0;
+    const walk = node => [...node.childNodes].forEach(n => {
+      if (n.nodeType === 1) return walk(n);
+      if (n.nodeType !== 3) return;
+      const frag = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach(part => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) return frag.append(part);
+        const w = document.createElement('span');
+        w.className = 'gw';
+        w.setAttribute('aria-hidden', 'true');
+        for (const ch of part) {
+          const c = document.createElement('span');
+          c.className = 'gc';
+          c.style.setProperty('--i', i++);
+          c.textContent = ch;
+          w.append(c);
+        }
+        frag.append(w);
+      });
+      n.replaceWith(frag);
+    });
+    walk(el);
+  }
+  $$('.page h1, .page .sec-head h2, .glow').forEach(el => { el.classList.add('glow'); glowSplit(el); });
+
   function revealInView() {
     if (!activePage) return;
     const vh = innerHeight;
+    $$('.glow:not(.seen)', activePage).forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < vh * .86 && r.bottom > 0) el.classList.add('seen');
+    });
     $$('.t:not(.seen)', activePage).forEach(el => {
       if (el.parentElement.getBoundingClientRect().top < vh * .94) {
         const lines = [...el.parentElement.children];
