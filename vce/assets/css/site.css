@@ -390,7 +390,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .foot-col a { transition: color .2s ease; }
 @media (hover: hover) { .foot-col a:hover { color: #fff; } }
 .foot-copy { max-width: 72rem; margin: 64px auto 0; font-size: 13px; color: rgba(255, 255, 255, .35); }
-/* The giant "vce" in halftone dots, cut off halfway by the bottom of the page. Crisp: no fade or blur over it. */
+/* The giant "Vance" in halftone dots, cut off halfway by the bottom of the page. Crisp: no fade or blur over it. */
 .halftone {
   position: relative;
   margin: 40px -32px 0;

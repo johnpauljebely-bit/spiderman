@@ -145,9 +145,9 @@ void main() {
       ctx.fillStyle = list[i].bg || '#000';
       ctx.fillRect(x, y, w, h);
       if (img) ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-      // `mark`: put the white VCE mark back in the bottom-right corner (for a piece cropped past its own)
+      // `mark`: put the white V logo back in the bottom-right corner (for a piece cropped past its own)
       if (img && list[i].mark && mark) {
-        const mw = w * 0.13, mh = mw * mark.naturalHeight / mark.naturalWidth;
+        const mw = w * 0.07, mh = mw * mark.naturalHeight / mark.naturalWidth;
         ctx.drawImage(mark, x + w - mw - w * 0.03, y + h - mh - h * 0.05, mw, mh);
       }
       return [x / canvas.width, y / canvas.height, w / canvas.width, h / canvas.height];
@@ -376,7 +376,7 @@ void main() {
       wake();
     }, { threshold: 0.05 }).observe(root);
 
-    Promise.all([...list.map(it => loadImage(it.src)), loadImage(o.mark || 'assets/brand/mark.png')]).then(imgs => {
+    Promise.all([...list.map(it => loadImage(it.src)), loadImage(o.mark || 'assets/brand/lg.png')]).then(imgs => {
       const mark = imgs.pop();
       ratios = imgs.map((img, i) => { const [, , w, h] = srcRect(img, list[i]); return list[i].ratio || (img ? w / h : 1); });
       measure();

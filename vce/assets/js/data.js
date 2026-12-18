@@ -136,6 +136,12 @@ window.VCE_PROJECTS = [
         "sm": "assets/work/embed-banners/09-sm.webp",
         "w": 2400,
         "h": 720
+      },
+      {
+        "src": "assets/work/embed-banners/10.webp",
+        "sm": "assets/work/embed-banners/10-sm.webp",
+        "w": 2400,
+        "h": 720
       }
     ],
     "art": {

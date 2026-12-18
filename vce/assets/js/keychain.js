@@ -1,5 +1,5 @@
 // The home hero: a 3D keychain, after the "website you can play with" keychain reel and butter.video's hanging keys.
-// A chrome carabiner with a screw gate, a double split ring, and six charms: a blue acrylic tag with the VCE mark,
+// A chrome carabiner with a screw gate, a double split ring, and six charms: a blue acrylic tag with the V logo,
 // a key, a puffy pink star, a green V, a red acrylic dice and a cursor. Every part is modelled here in code.
 // Each charm is its own pendulum: grab one and swing it, sweep the cursor through them, and they knock about.
 // Scrolling down, the keychain comes apart and the pieces drift along beside the note under the hero.
@@ -164,9 +164,9 @@ function splitRing() {
   return g;
 }
 
-// The acrylic tag, on two chain links, with the VCE mark printed down its length
-const MARK_AR = 2.45; // the mark file's width over height
-const markTex = new THREE.TextureLoader().load('assets/brand/mark.png');
+// The acrylic tag, on two chain links, with the V logo printed upright below the hole
+const MARK_AR = 1200 / 1123; // the logo file's width over height
+const markTex = new THREE.TextureLoader().load('assets/brand/lg.png');
 markTex.colorSpace = THREE.SRGBColorSpace;
 markTex.anisotropy = 8;
 function tagCharm() {
@@ -189,10 +189,9 @@ function tagCharm() {
   // The mark, white, on both faces
   const ar = MARK_AR;
   [1, -1].forEach(side => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.32 / ar), new THREE.MeshPhysicalMaterial({ map: markTex, transparent: true, roughness: 0.4, clearcoat: 0.5, depthWrite: false }));
-    m.rotation.z = Math.PI / 2;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66 / ar), new THREE.MeshPhysicalMaterial({ map: markTex, transparent: true, roughness: 0.4, clearcoat: 0.5, depthWrite: false }));
     if (side < 0) m.rotation.y = Math.PI;
-    m.position.set(0, 0.04 - 1.38, side * 0.125);
+    m.position.set(0, 0.04 - 1.36, side * 0.125);
     g.add(m);
   });
   return g;

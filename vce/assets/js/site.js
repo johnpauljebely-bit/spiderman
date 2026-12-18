@@ -880,7 +880,7 @@
     (activePage || $('#home')).focus({ preventScroll: true });
   }
 
-  /* ---------- Footer wordmark: "vce" in halftone dots (the Move footer's mechanics) ---------- */
+  /* ---------- Footer wordmark: "Vance" in halftone dots (the Move footer's mechanics) ---------- */
   const halftone = (() => {
     const root = $('#halftone');
     const canvas = $('canvas', root);
@@ -890,7 +890,7 @@
     const REST = .07; // dot opacity at rest
     const STIRRED = .2; // opacity of a dot pushed well off its place
     const markImg = new Image();
-    markImg.src = 'assets/brand/mark.png';
+    markImg.src = 'assets/brand/wm.png';
     let w = 0, h = 0, dpr = 1, px = -1e5, py = -1e5, raf = 0, visible = false;
     let ring = { x: 0, y: 0, t: -1 };
     let dots = new Float32Array(0); // x, y, vx, vy, hx, hy, r per dot
