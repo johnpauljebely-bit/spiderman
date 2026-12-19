@@ -144,6 +144,14 @@ void main() {
       const h = r >= 1 ? Math.round(cell / r) : cell;
       ctx.fillStyle = list[i].bg || '#000';
       ctx.fillRect(x, y, w, h);
+      // `glow`: a soft lighter centre over the bg, like the logo chips in the home statement
+      if (list[i].glow) {
+        const g = ctx.createRadialGradient(x + w / 2, y + h * 0.42, 0, x + w / 2, y + h * 0.42, Math.max(w, h) * 0.62);
+        g.addColorStop(0, list[i].glow);
+        g.addColorStop(1, list[i].bg || '#000');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+      }
       if (img) ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
       // `mark`: put the white V logo back in the bottom-right corner (for a piece cropped past its own)
       if (img && list[i].mark && mark) {
@@ -305,7 +313,7 @@ void main() {
           if (Math.abs(x) - geo.widths[i] / 2 > geo.half + 40) return;
           const a = Math.min(Math.abs(x) / Math.max(1, geo.half), 1.25);
           const b = o.blur * Math.pow(a, 1.6);
-          html += `<img src="${it.src}" alt="" draggable="false" style="position:absolute;left:50%;top:50%;width:${geo.widths[i]}px;height:${geo.H}px;margin:${-geo.H / 2}px 0 0 ${-geo.widths[i] / 2}px;object-fit:cover;border-radius:${Math.min(32, geo.H * 0.07)}px;background:${it.bg || '#000'};transform:translateX(${x}px);${b > 0.2 ? `filter:blur(${b.toFixed(1)}px)` : ''}">`;
+          html += `<img src="${it.src}" alt="" draggable="false" style="position:absolute;left:50%;top:50%;width:${geo.widths[i]}px;height:${geo.H}px;margin:${-geo.H / 2}px 0 0 ${-geo.widths[i] / 2}px;object-fit:cover;border-radius:${Math.min(32, geo.H * 0.07)}px;background:${it.glow ? `radial-gradient(62% 62% at 50% 42%, ${it.glow}, ${it.bg || '#000'})` : it.bg || '#000'};transform:translateX(${x}px);${b > 0.2 ? `filter:blur(${b.toFixed(1)}px)` : ''}">`;
         });
       }
       fallbackEl.innerHTML = html;

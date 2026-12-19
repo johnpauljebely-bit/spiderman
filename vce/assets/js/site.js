@@ -320,7 +320,7 @@
   const bySlug = Object.fromEntries(projects.map(p => [p.slug, p]));
   const GROUPS = [
     ['Logos and identity', ['vector-logos', 'logos', 'brand-identities']],
-    ['Graphics', ['clothing', 'embed-banners', 'misc']],
+    ['Graphics', ['gfx-renders', 'clothing', 'embed-banners', 'misc']],
   ].map(([title, slugs]) => [title, slugs.map(s => bySlug[s]).filter(Boolean)]);
   const sizeOf = p => p.children?.length
     ? `${p.children.length} ${p.children.length === 1 ? 'brand' : 'brands'}`
@@ -346,8 +346,9 @@
     { folder: 'brand-identities/valens-studio', name: '02', cat: 'Valens Studio', label: 'Billboard' },
     { folder: 'misc', name: 'r-02', cat: 'Misc', label: 'Metropolitan Police livery', crop: [72, 72, 72, 120], mark: true }, // the file has a white rounded frame, and its mark sat on it
     { folder: 'misc', name: 'p-09', cat: 'Misc', label: 'V emblem', ratio: 1 },
-    { folder: 'vector-logos', name: '05', cat: 'Vector Logos', label: 'Florida Roleplay', bg: '#000' },
+    { folder: 'vector-logos', name: '05', cat: 'Vector Logos', label: 'Florida Roleplay', bg: '#224859', glow: '#3d5f6c' }, // same slate as the Manchester chip in the statement
     { folder: 'misc', name: 'p-07', cat: 'Misc', label: 'Porsche poster' },
+    { folder: 'gfx-renders', name: '01', cat: 'GFX Renders', label: 'Christmas street render' },
   ].map(it => ({ ...it, src: `assets/work/${it.folder}/${it.name}.webp`, alt: `${it.cat}: ${it.label}`, href: `#/work/${it.folder}` }));
   const reelCap = $('#reelCap');
   const reelView = $('#reelView');

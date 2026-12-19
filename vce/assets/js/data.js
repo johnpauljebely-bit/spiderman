@@ -550,5 +550,43 @@ window.VCE_PROJECTS = [
       "h": 1006
     },
     "cta": "Order a brand identity"
+  },
+  {
+    "slug": "gfx-renders",
+    "title": "GFX Renders",
+    "role": "GFX Artist",
+    "tags": [
+      "GFX",
+      "3D",
+      "Roblox"
+    ],
+    "short": "Lit 3D scenes and holiday renders for Roblox avatars and communities.",
+    "desc": "3D GFX renders: Roblox avatars and community graphics posed, lit and rendered as full scenes, from a snowy Christmas street to a holiday announcement.",
+    "cover": {
+      "src": "assets/work/gfx-renders/01.webp",
+      "sm": "assets/work/gfx-renders/01-sm.webp",
+      "w": 1920,
+      "h": 1080
+    },
+    "images": [
+      {
+        "src": "assets/work/gfx-renders/01.webp",
+        "sm": "assets/work/gfx-renders/01-sm.webp",
+        "w": 1920,
+        "h": 1080
+      },
+      {
+        "src": "assets/work/gfx-renders/02.webp",
+        "sm": "assets/work/gfx-renders/02-sm.webp",
+        "w": 1920,
+        "h": 1080
+      }
+    ],
+    "art": {
+      "src": "assets/illustrations/train.webp",
+      "w": 736,
+      "h": 981
+    },
+    "contain": true
   }
 ];
