@@ -561,7 +561,7 @@ window.VCE_PROJECTS = [
       "Roblox"
     ],
     "short": "Lit 3D scenes and holiday renders for Roblox avatars and communities.",
-    "desc": "3D GFX renders: Roblox avatars and community graphics posed, lit and rendered as full scenes, from a snowy Christmas street to a holiday announcement.",
+    "desc": "3D GFX renders: Roblox avatars and community graphics posed, lit and rendered as full scenes, from a snowy Christmas street to a sunset on the water.",
     "cover": {
       "src": "assets/work/gfx-renders/01.webp",
       "sm": "assets/work/gfx-renders/01-sm.webp",
@@ -578,6 +578,12 @@ window.VCE_PROJECTS = [
       {
         "src": "assets/work/gfx-renders/02.webp",
         "sm": "assets/work/gfx-renders/02-sm.webp",
+        "w": 1920,
+        "h": 1080
+      },
+      {
+        "src": "assets/work/gfx-renders/03.webp",
+        "sm": "assets/work/gfx-renders/03-sm.webp",
         "w": 1920,
         "h": 1080
       }
