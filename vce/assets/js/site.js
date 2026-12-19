@@ -384,6 +384,7 @@
     { logo: 'assets/trusted/torrance.webp', name: 'Torrance' },
     { logo: 'assets/trusted/erlc-packages.webp', name: 'ERLC Packages' },
     { logo: 'assets/trusted/ascendra.webp', name: 'Ascendra' },
+    { logo: 'assets/trusted/nycrp.webp', name: 'New York Roleplay', size: 1.3 }, // detailed badge beside the word: shown a little bigger
   ];
   const trustedItem = t => t.logo
     ? `<li><img src="${t.logo}" alt="${esc(t.name)}" loading="lazy"${t.size ? ` style="--size:${t.size}"` : ''}></li>`
